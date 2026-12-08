@@ -36,7 +36,8 @@ function mediaHTML(m, ratio) {
     // Los GIF de Cloudinary llegan como vídeo (mismo bucle, mucho más ligero): así se
     // pueden pintar en WebGL y se estiran en las esquinas como el resto
     const src = isCloudGif(url) ? url.replace('/upload/f_auto,q_auto/', '/upload/').replace(/\.gif$/i, '.mp4') : url;
-    const cors = url.includes('res.cloudinary.com') ? ' crossorigin="anonymous"' : '';
+    // Cloudinary y los vídeos propios del sitio (assets/) pasan por WebGL: esquinas que se estiran al hacer scroll
+    const cors = url.includes('res.cloudinary.com') || !/^https?:/.test(url) ? ' crossorigin="anonymous"' : '';
     inner = `<video data-src="${src}"${cors} muted loop playsinline preload="none"></video>${m.sound ? `<button class="m__sound" type="button" data-cursor-ui>${SOUND_OFF}<span>${tr('Sonido no', 'Sound off')}</span></button>` : ''}`;
   } else {
     inner = `<img src="${opt(url, m.width ? 900 : 1800)}" alt="${esc(T(m.label || ''))}" loading="lazy" decoding="async" onerror="this.closest('.m').classList.add('is-broken')">`;

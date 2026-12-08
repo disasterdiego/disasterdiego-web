@@ -863,6 +863,7 @@ body { font-family: var(--mono); text-shadow: none; }
 
   /* Proyectos: el visual manda */
   .g, .g[style*='--cols'] { grid-template-columns: 1fr !important; gap: 10px; }
+  .g[style*='--cols:4'] { grid-template-columns: 1fr 1fr !important; }
   .p__title { font-size: calc(clamp(40px, 13vw, 66px) * var(--ds)); line-height: .95; }
   .p__h { font-size: calc(clamp(34px, 10vw, 52px) * var(--ds)); }
   .p__intro p, .p__cols p, .p__info p, .print__t p { font-size: 11px; line-height: 1.45; }

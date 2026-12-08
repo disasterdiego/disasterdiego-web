@@ -42,6 +42,7 @@ const text = (a, b) => ({ k: 'text', a, b });
 const print = (side, m, title, body) => ({ k: 'print', side, media: m, title, body });
 const us = id => `https://images.unsplash.com/photo-${id}?q=80&w=1800`;
 const CL = 'https://res.cloudinary.com/tb5oj7bf';
+const AV = 'assets/avengers';
 const MCD = 'https://upload.wikimedia.org/wikipedia/commons/3/36/McDonald%27s_Golden_Arches.svg';
 
 const advertising = [
@@ -152,26 +153,24 @@ const advertising = [
   },
   {
     id: 'cheetos-avengers', title: 'CHEETOS X AVENGERS', headerTitle: 'CHEETOS X<br>AVENGERS', cat: 'Brand Activation', date: 'JAN 2026',
-    cover: us('1635805737707-575885ab0820'), logo: 'https://upload.wikimedia.org/wikipedia/commons/b/b9/Marvel_Logo.svg',
-    desc1: 'El polvo naranja más famoso del mundo ("Cheetle") se convierte en una fuente de energía cósmica dentro del universo de los Vengadores.',
-    desc2: 'Ediciones limitadas coleccionables, pósters cinematográficos, spot de lanzamiento y filtro interactivo de realidad aumentada.',
-    info1: 'Cualquier fan de Cheetos sabe que es imposible comerlos sin que tus dedos queden cubiertos de polvo naranja. En lugar de ocultarlo, lo convertimos en el superpoder definitivo junto a Marvel Studios.',
-    info2: 'Creamos una línea de 8 bolsas de edición coleccionista inspiradas en las Gemas y armaduras de los Avengers, acompañadas de una campaña audiovisual épica.',
-    role: 'ART DIRECTION & AR', client: 'CHEETOS x MARVEL',
-    hero: media(us('1635805737707-575885ab0820'), { ratio: '16/9', label: 'Hero visual' }),
+    cover: `${AV}/00_portada.webp`, logo: `${AV}/logo_cheetos_x_avengers.svg`,
+    desc1: 'Cheetos llegaba a Avengers: Doomsday con media máscara de Doom o de Ant-Man impresa en la bolsa. La convertimos en una experiencia móvil: te pones la bolsa delante de la cara, el iframe te escanea y descubres en qué bando estás.',
+    desc2: '¿Héroe o villano? Campaña de Cheetos (PepsiCo) con TBWA\\España: carteles, iframe móvil y el sistema visual que lo une todo.',
+    info1: 'La bolsa deja de ser solo envase: con media máscara impresa, es la entrada a la experiencia. Dos bandos y dos colores: verde para los villanos, rojo para los héroes.',
+    info2: 'Dirección de arte de todo el sistema: carteles, interfaz del iframe, botones, marcos y los boards con los que se construyó.',
+    role: 'ART DIRECTION', client: 'CHEETOS · PEPSICO // TBWA\\ESPAÑA',
+    hero: media(`${AV}/01_intro_con_musica.mp4`, { ratio: '16/9', sound: true }),
     blocks: [
-      grid(3, '3/4.2', [
-        media(us('1608889175123-8ee362201f81'), { label: 'Poster 01 // Iron crunch' }),
-        media(us('1608889476561-6242cfdbf622'), { label: 'Poster 02 // Thunder flamin' }),
-        media(us('1612036782180-6f0b6cd846fe'), { label: 'Poster 03 // Gamma cheese' }),
-      ]),
-      media('https://www.w3schools.com/html/mov_bbb.mp4', { ratio: '16/9', label: 'Avengers spot' }),
-      grid(4, '1/1.05', ['1563089145-599997674d42', '1550684848-fac1c5b4e853', '1579783902614-a3fb3927b675', '1541701494587-cb58502866ab', '1618005182384-a83a8bd57fbe', '1604871000636-074fa5117945', '1558591710-4b4a1ae0f04d', '1508739773434-c26b3d09e071'].map((id, i) => media(us(id), { label: `Pack 0${i + 1}` }))),
-      media(us('1518709268805-4e9042af9f23'), { ratio: '16/9', label: 'Layout // Ecosistema digital' }),
-      media('EMBED:cheetos', { ratio: '9/15', width: '52%', label: 'AR experience' }),
+      grid(3, '1/1.414', ['02a_cartel_doom_tony', '02b_cartel_antman', '02c_cartel_antorcha_humana'].map(n => media(`${AV}/${n}.webp`))),
+      media(`${AV}/03_funcionamiento_iframe.mp4`, { ratio: '16/10' }),
+      grid(4, '4/5', ['04a_construccion_boton', '04b_construccion_aro', '04c_construccion_arco', '04d_construccion_puas'].map(n => media(`${AV}/${n}.mp4`))),
+      media(`${AV}/05_board_construccion.mp4`, { ratio: '16/10' }),
+      media(`${AV}/06_board_sistema_visual.mp4`, { ratio: '8/3' }),
+      media(`${AV}/07_carrusel_pantallas_iframe.mp4`, { ratio: '16/3' }),
+      grid(2, '4/5', [media(`${AV}/08a_iframe_desmontado_villano_verde.mp4`), media(`${AV}/08b_iframe_desmontado_heroe_rojo.mp4`)]),
+      grid(2, '16/9', [media(`${AV}/09a_pantalla_despiezada.mp4`), media(`${AV}/09b_kit_marcos.mp4`)]),
+      media(`${AV}/10_board_cannes_final.webp`, { ratio: '16/10' }),
     ],
-    foot1: 'Escaneando cada bolsa con el móvil, los usuarios desbloqueaban efectos de energía naranja en tiempo real mediante WebAR.',
-    foot2: 'Edición especial distribuida en más de 15.000 puntos de venta con expositores iluminados a medida.',
   },
   {
     id: 'luz-neon', title: 'LUZ NEÓN', cat: 'Photography', date: 'AUG 2025',
@@ -314,13 +313,10 @@ addDict({
   'Despliegue en soportes digitales DOOH programados para encenderse únicamente entre las 00:00 y las 05:00 de la madrugada.': 'Rolled out on DOOH screens programmed to switch on only between 00:00 and 05:00.',
   'Incremento del 28% en pedidos nocturnos de McAuto y McDelivery en las zonas metropolitanas activadas.': 'A 28% rise in late-night McDrive and McDelivery orders in the activated metropolitan areas.',
   // Cheetos × Avengers
-  'El polvo naranja más famoso del mundo ("Cheetle") se convierte en una fuente de energía cósmica dentro del universo de los Vengadores.': 'The world’s most famous orange dust ("Cheetle") becomes a source of cosmic energy inside the Avengers universe.',
-  'Ediciones limitadas coleccionables, pósters cinematográficos, spot de lanzamiento y filtro interactivo de realidad aumentada.': 'Limited collectible editions, cinematic posters, a launch spot and an interactive augmented reality filter.',
-  'Cualquier fan de Cheetos sabe que es imposible comerlos sin que tus dedos queden cubiertos de polvo naranja. En lugar de ocultarlo, lo convertimos en el superpoder definitivo junto a Marvel Studios.': 'Every Cheetos fan knows you can’t eat them without your fingers ending up covered in orange dust. Instead of hiding it, we turned it into the ultimate superpower alongside Marvel Studios.',
-  'Creamos una línea de 8 bolsas de edición coleccionista inspiradas en las Gemas y armaduras de los Avengers, acompañadas de una campaña audiovisual épica.': 'We created a line of 8 collector’s edition bags inspired by the Avengers’ Stones and armours, backed by an epic audiovisual campaign.',
-  'Layout // Ecosistema digital': 'Layout // Digital ecosystem',
-  'Escaneando cada bolsa con el móvil, los usuarios desbloqueaban efectos de energía naranja en tiempo real mediante WebAR.': 'By scanning each bag with their phone, users unlocked orange energy effects in real time through WebAR.',
-  'Edición especial distribuida en más de 15.000 puntos de venta con expositores iluminados a medida.': 'A special edition distributed across more than 15,000 points of sale with custom illuminated displays.',
+  'Cheetos llegaba a Avengers: Doomsday con media máscara de Doom o de Ant-Man impresa en la bolsa. La convertimos en una experiencia móvil: te pones la bolsa delante de la cara, el iframe te escanea y descubres en qué bando estás.': 'Cheetos arrived at Avengers: Doomsday with half a Doom or Ant-Man mask printed on the bag. We turned it into a mobile experience: hold the bag up to your face, the iframe scans you and you find out which side you’re on.',
+  '¿Héroe o villano? Campaña de Cheetos (PepsiCo) con TBWA\\España: carteles, iframe móvil y el sistema visual que lo une todo.': 'Hero or villain? A Cheetos (PepsiCo) campaign with TBWA\\España: posters, a mobile iframe and the visual system that ties it all together.',
+  'La bolsa deja de ser solo envase: con media máscara impresa, es la entrada a la experiencia. Dos bandos y dos colores: verde para los villanos, rojo para los héroes.': 'The bag stops being just packaging: with half a mask printed on it, it becomes the way into the experience. Two sides, two colours: green for the villains, red for the heroes.',
+  'Dirección de arte de todo el sistema: carteles, interfaz del iframe, botones, marcos y los boards con los que se construyó.': 'Art direction for the whole system: posters, the iframe interface, buttons, frames and the boards it was built from.',
   // Luz neón, Higgsfield, Arri Studio
   'Exploración lumínica sobre contraste cromático y reflejos nocturnos en entornos urbanos.': 'A study of light, colour contrast and night reflections in urban settings.',
   'Rodado íntegramente con ópticas de cine formato 16:9 buscando texturas orgánicas.': 'Shot entirely on 16:9 cinema lenses in search of organic textures.',
