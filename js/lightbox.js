@@ -1,11 +1,18 @@
 // Visor a pantalla completa, común a Design y Content.
-// Se abre desde la pieza tocada como una lente que se ensancha; se pasa en horizontal
-// (dedo, flechas, rueda) y se cierra con ×, Esc o deslizando hacia abajo.
-import { opt, esc, reduced } from './lib.js';
+// · Se abre en la pieza que has tocado: esa misma foto crece desde su sitio hasta su tamaño
+//   (sin deformarse: un recorte que se abre) y la original se esconde mientras viaja.
+// · Siempre el encuadre original de cada pieza, entera y lo más grande que cabe.
+// · Orden: primero la que tocaste; a la derecha, el carrusel desde la primera.
+// · Design añade la ficha del post (título, descripción, herramientas) y las miniaturas
+//   de todo el carrusel para saltar a cualquiera.
+// Se pasa con flechas, rueda, dedo o miniaturas; se cierra con ×, Esc o deslizando abajo.
+import { opt, esc, reduced, isNarrow } from './lib.js';
+import { tr } from './i18n.js';
 
 const isVideo = u => u.endsWith('.mp4') || u.includes('/video/upload/');
+const thumbOf = (u, w) => (isVideo(u) ? u.replace(/\.mp4$/i, '.jpg') : opt(u, w));
 const pad = n => String(n).padStart(2, '0');
-const EASE = 'cubic-bezier(.76,0,.24,1)';
+const EASE = 'cubic-bezier(.2,.8,.2,1)';
 
 let el = null;
 const build = () => {
@@ -16,78 +23,149 @@ const build = () => {
   el.setAttribute('aria-modal', 'true');
   el.innerHTML = `
     <header class="lb__top"><p class="lb__name"><b></b><span></span></p><span class="lb__c"></span>
-      <button type="button" class="lb__x" data-cursor-ui aria-label="Cerrar">×</button></header>
-    <div class="lb__track"></div>
-    <button type="button" class="lb__arrow lb__arrow--l" data-cursor-ui aria-label="Anterior">←</button>
-    <button type="button" class="lb__arrow lb__arrow--r" data-cursor-ui aria-label="Siguiente">→</button>
-    <footer class="lb__bottom"><p class="lb__desc"></p><div class="lb__dots"></div></footer>`;
+      <button type="button" class="lb__x" data-cursor-ui>×</button></header>
+    <div class="lb__main">
+      <aside class="lb__info"></aside>
+      <div class="lb__track"></div>
+      <button type="button" class="lb__arrow lb__arrow--l" data-cursor-ui>←</button>
+      <button type="button" class="lb__arrow lb__arrow--r" data-cursor-ui>→</button>
+    </div>
+    <footer class="lb__bottom"><p class="lb__desc"></p><div class="lb__thumbs"></div><div class="lb__dots"></div></footer>`;
   document.body.append(el);
 };
 
-
-// open({ n, title, desc, items: [src], start, from: Element, sound, next: { label, open() } })
+// open({ n, title, desc, items: [src], start, order, ratios, from, fromSrc, rot, sound,
+//        thumbs, info: { tag, title, desc, tools }, next: { label, open() } })
 export function openLightbox(o) {
   if (!el) build();
+  const N = o.items.length;
+  const start = o.start || 0;
+  // Orden de paso: la tocada y luego el carrusel desde el principio, sin repetirla
+  const order = o.order || [start, ...o.items.map((_, i) => i).filter(i => i !== start)];
   const track = el.querySelector('.lb__track'), dots = el.querySelector('.lb__dots'), c = el.querySelector('.lb__c');
+  const thumbs = el.querySelector('.lb__thumbs'), info = el.querySelector('.lb__info');
+  el.querySelector('.lb__x').setAttribute('aria-label', tr('Cerrar', 'Close'));
+  el.querySelector('.lb__arrow--l').setAttribute('aria-label', tr('Anterior', 'Previous'));
+  el.querySelector('.lb__arrow--r').setAttribute('aria-label', tr('Siguiente', 'Next'));
   el.querySelector('.lb__name b').textContent = o.n || '';
   el.querySelector('.lb__name span').textContent = o.title || '';
-  el.querySelector('.lb__desc').textContent = o.desc || '';
-  track.innerHTML = o.items.map((src, j) => `<figure class="lb__slide">${isVideo(src)
-    ? `<video src="${src}" ${o.sound ? 'controls' : 'muted'} loop playsinline preload="metadata"></video>`
-    : `<img src="${j === (o.start || 0) && o.fromSrc ? o.fromSrc : opt(src, 1600)}" data-hi="${opt(src, 1600)}" alt="" draggable="false">`}</figure>`).join('')
-    + (o.next ? `<button type="button" class="lb__next" data-cursor-ui><small>Siguiente</small><b>${esc(o.next.label)}</b><span>→</span></button>` : '');
-  dots.innerHTML = o.items.length > 1 ? o.items.map(() => '<i></i>').join('') : '';
-  el.querySelector('.lb__arrow--l').hidden = el.querySelector('.lb__arrow--r').hidden = o.items.length < 2 && !o.next;
+  el.querySelector('.lb__desc').textContent = o.info ? '' : (o.desc || '');
+  el.classList.toggle('has-info', !!o.info);
+  el.classList.toggle('has-thumbs', !!o.thumbs && N > 1);
+  info.innerHTML = o.info ? `<p class="lb__tag">${esc(o.info.tag || '')}<span>${pad(N)} ${N === 1 ? tr('pieza', 'piece') : tr('piezas', 'pieces')}</span></p>
+    <h2>${esc(o.info.title || o.title || '')}</h2><p class="lb__story">${esc(o.info.desc || '')}</p>
+    <dl><dt>${tr('Herramientas', 'Tools')}</dt><dd>${o.info.tools?.length ? o.info.tools.map(esc).join(' · ') : `<em>${tr('[Por completar]', '[To be added]')}</em>`}</dd></dl>` : '';
+  track.innerHTML = order.map((idx, j) => {
+    const src = o.items[idx];
+    return `<figure class="lb__slide" data-j="${j}">${isVideo(src)
+      ? `<video class="lb__m" src="${src}" ${o.sound ? 'controls' : 'muted'} crossorigin="anonymous" loop playsinline preload="metadata"></video>`
+      : `<img class="lb__m" src="${j === 0 && o.fromSrc ? o.fromSrc : opt(src, 1800)}" data-hi="${opt(src, 1800)}" alt="" draggable="false">`}</figure>`;
+  }).join('') + (o.next ? `<button type="button" class="lb__next" data-cursor-ui><small>${tr('Siguiente', 'Next')}</small><b>${esc(o.next.label)}</b><span>→</span></button>` : '');
+  thumbs.innerHTML = o.thumbs && N > 1 ? o.items.map((src, i) => `<button type="button" class="lb__t" data-i="${i}" data-cursor-ui aria-label="${pad(i + 1)}"><img src="${thumbOf(src, 220)}" alt="" draggable="false" loading="lazy"><span>${pad(i + 1)}</span></button>`).join('') : '';
+  dots.innerHTML = !o.thumbs && N > 1 ? o.items.map(() => '<i></i>').join('') : '';
+  el.querySelector('.lb__arrow--l').hidden = el.querySelector('.lb__arrow--r').hidden = N < 2 && !o.next;
+
+  // Cada pieza, entera y lo más grande posible dentro de su hueco
+  const slides = [...track.querySelectorAll('.lb__slide')];
+  const ratio = (m, j) => {
+    if (m.tagName === 'IMG' && m.naturalWidth) return m.naturalWidth / m.naturalHeight;
+    if (m.tagName === 'VIDEO' && m.videoWidth) return m.videoWidth / m.videoHeight;
+    return o.ratios?.[order[j]] || null;
+  };
+  const fitOne = (s, j) => {
+    const m = s.querySelector('.lb__m'), r = ratio(m, j);
+    if (!r) return false;
+    const cs = getComputedStyle(s), bw = s.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), bh = s.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const w = Math.min(bw, bh * r);
+    m.style.width = `${Math.floor(w)}px`; m.style.height = `${Math.floor(w / r)}px`;
+    return true;
+  };
+  const fitAll = () => slides.forEach(fitOne);
+  slides.forEach((s, j) => {
+    const m = s.querySelector('.lb__m');
+    m.addEventListener(m.tagName === 'IMG' ? 'load' : 'loadedmetadata', () => fitOne(s, j));
+  });
+
   el.hidden = false;
   document.body.classList.add('lb-open');
+  fitAll();
   const W = () => Math.max(1, track.clientWidth);
-  track.scrollLeft = (o.start || 0) * W();
+  track.scrollLeft = 0;
   const vids = [...track.querySelectorAll('video')];
+  const thumbEls = [...thumbs.children];
+  let curJ = 0;
   const sync = () => {
-    const k = Math.round(track.scrollLeft / W());
-    c.textContent = k < o.items.length ? `${pad(k + 1)}/${pad(o.items.length)}` : '→';
-    [...dots.children].forEach((d, j) => d.classList.toggle('is-on', j === k));
-    track.querySelectorAll('.lb__slide').forEach((s, j) => {
-      const v = s.querySelector('video');
-      if (!v) return;
-      if (j === k) v.play().catch(() => {}); else v.pause();
-    });
+    const j = Math.round(track.scrollLeft / W());
+    curJ = j;
+    const idx = order[j];
+    c.textContent = j < N ? `${pad(idx + 1)}/${pad(N)}` : '→';
+    [...dots.children].forEach((d, i) => d.classList.toggle('is-on', i === idx));
+    thumbEls.forEach((t, i) => t.classList.toggle('is-on', i === idx));
+    const on = thumbEls[idx];
+    if (on && thumbs.scrollWidth > thumbs.clientWidth) thumbs.scrollTo({ left: on.offsetLeft - thumbs.clientWidth / 2 + on.offsetWidth / 2, behavior: reduced ? 'auto' : 'smooth' });
+    slides.forEach((s, k) => { const v = s.querySelector('video'); if (v) { if (k === j) v.play().catch(() => {}); else v.pause(); } });
   };
   sync();
-  const step = d => track.scrollTo({ left: (Math.round(track.scrollLeft / W()) + d) * W(), behavior: reduced ? 'auto' : 'smooth' });
+  const goJ = (j, now) => track.scrollTo({ left: j * W(), behavior: now || reduced ? 'auto' : 'smooth' });
+  const step = d => goJ(Math.round(track.scrollLeft / W()) + d);
 
-  let open = true, sy = null;
+  let open = true, sy = null, src = o.from || null;
+  if (src) src.style.visibility = 'hidden';
+  const restoreSrc = () => { if (src) src.style.visibility = ''; };
+  // La pieza viaja entre su sitio en la página (rect, con su recorte) y su sitio en el visor
+  const flip = (m, r, back) => {
+    const last = m.getBoundingClientRect();
+    if (!r || !r.width || !last.width) return null;
+    const k = Math.max(r.width / last.width, r.height / last.height);
+    const dx = r.left + r.width / 2 - (last.left + last.width / 2), dy = r.top + r.height / 2 - (last.top + last.height / 2);
+    const ix = Math.max(0, (last.width - r.width / k) / 2), iy = Math.max(0, (last.height - r.height / k) / 2);
+    const rad = (o.radius ?? 10) / k;
+    const a = { transform: `translate(${dx}px,${dy}px) rotate(${o.rot || 0}deg) scale(${k})`, clipPath: `inset(${iy}px ${ix}px round ${rad}px)` };
+    const b = { transform: 'none', clipPath: 'inset(0px 0px round 6px)' };
+    return m.animate(back ? [b, a] : [a, b], { duration: back ? 520 : 760, easing: back ? 'cubic-bezier(.4,0,.2,1)' : EASE, fill: back ? 'forwards' : 'none' });
+  };
+  const chrome = () => el.querySelectorAll('.lb__top, .lb__bottom, .lb__arrow, .lb__info');
   const close = () => {
     if (!open) return;
     open = false;
     document.body.classList.remove('lb-open');
     off();
-    const done = () => { el.hidden = true; vids.forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); }); track.innerHTML = ''; };
-    const k0 = Math.round(track.scrollLeft / W()), img = track.children[k0]?.querySelector('img, video');
-    const r = k0 === (o.start || 0) && o.from?.isConnected && o.from.getBoundingClientRect();
+    const done = () => { el.hidden = true; vids.forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); }); track.innerHTML = ''; thumbs.innerHTML = ''; restoreSrc(); };
+    const m = slides[curJ]?.querySelector('.lb__m');
+    const r = curJ === 0 && src?.isConnected && src.getBoundingClientRect();
     if (reduced) { done(); return; }
-    el.querySelectorAll('.lb__top, .lb__bottom, .lb__arrow').forEach(x => x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }));
-    el.animate([{ backgroundColor: getComputedStyle(el).backgroundColor }, { backgroundColor: 'transparent' }], { duration: 420, fill: 'forwards' }).onfinish = () => { el.getAnimations().forEach(a => a.cancel()); el.querySelectorAll('.lb__top, .lb__bottom, .lb__arrow').forEach(x => x.getAnimations().forEach(a => a.cancel())); done(); };
-    if (img && r && r.width) {
-      const last = img.getBoundingClientRect(), k = r.width / last.width;
-      img.animate([{ transform: 'none' }, { transform: `translate(${r.left + r.width / 2 - (last.left + last.width / 2)}px,${r.top + r.height / 2 - (last.top + last.height / 2)}px) scale(${k})` }], { duration: 420, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
-    } else if (img) img.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.94)' }], { duration: 300, fill: 'forwards' });
+    chrome().forEach(x => x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }));
+    el.animate([{ backgroundColor: getComputedStyle(el).backgroundColor }, { backgroundColor: 'rgba(0,0,0,0)' }], { duration: 480, easing: 'ease-in', fill: 'forwards' }).onfinish = () => {
+      el.getAnimations().forEach(a => a.cancel());
+      chrome().forEach(x => x.getAnimations().forEach(a => a.cancel()));
+      m?.getAnimations().forEach(a => a.cancel());
+      done();
+    };
+    if (m && r && r.width) { const a = flip(m, r, true); if (a) a.onfinish = () => restoreSrc(); }
+    else if (m) { restoreSrc(); m.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.96)' }], { duration: 320, easing: EASE, fill: 'forwards' }); }
   };
   const onClick = e => {
+    const t = e.target.closest('.lb__t');
+    if (t) { const j = order.indexOf(+t.dataset.i); if (j >= 0) goJ(j); return; }
     if (e.target.closest('.lb__x')) close();
     else if (e.target.closest('.lb__arrow--l')) step(-1);
     else if (e.target.closest('.lb__arrow--r')) step(1);
-    else if (e.target.closest('.lb__next')) { const nx = o.next; open = false; off(); nx.open(); }
+    else if (e.target.closest('.lb__next')) { const nx = o.next; open = false; off(); restoreSrc(); nx.open(); }
   };
   const onKey = e => { if (e.key === 'Escape') close(); if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); };
   const onStart = e => { sy = e.touches[0].clientY; };
   const onMove = e => { if (sy === null) return; const dy = e.touches[0].clientY - sy; if (dy > 0) track.style.transform = `translateY(${dy * .5}px) scale(${1 - Math.min(dy, 300) / 1500})`; };
   const onEnd = e => { const dy = (e.changedTouches[0]?.clientY ?? 0) - (sy ?? 0); sy = null; track.style.transform = ''; if (dy > 110) close(); };
   let wl = 0;
-  const onWheel = e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); const now = performance.now(); if (now > wl && Math.abs(e.deltaY) > 12) { wl = now + 550; step(Math.sign(e.deltaY)); } } };
+  const onWheel = e => {
+    if (e.target.closest('.lb__thumbs')) return;
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.preventDefault(); const now = performance.now(); if (now > wl && Math.abs(e.deltaY) > 12) { wl = now + 550; step(Math.sign(e.deltaY)); } }
+  };
+  const onResize = () => { fitAll(); goJ(curJ, true); };
   track.addEventListener('scroll', sync, { passive: true });
   el.addEventListener('click', onClick);
   addEventListener('keydown', onKey);
+  addEventListener('resize', onResize, { passive: true });
   el.addEventListener('touchstart', onStart, { passive: true });
   el.addEventListener('touchmove', onMove, { passive: true });
   el.addEventListener('touchend', onEnd);
@@ -96,27 +174,35 @@ export function openLightbox(o) {
     track.removeEventListener('scroll', sync);
     el.removeEventListener('click', onClick);
     removeEventListener('keydown', onKey);
+    removeEventListener('resize', onResize);
     el.removeEventListener('touchstart', onStart);
     el.removeEventListener('touchmove', onMove);
     el.removeEventListener('touchend', onEnd);
     el.removeEventListener('wheel', onWheel);
   }
-  // Apertura: el fondo aparece y la foto vuela desde donde estaba hasta su sitio, entera
-  const startImg = track.children[o.start || 0]?.querySelector('img');
+
+  // Apertura: el fondo entra y la pieza tocada crece desde su sitio, ya entera
+  const first = slides[0]?.querySelector('.lb__m');
   const hiRes = () => track.querySelectorAll('img[data-hi]').forEach(im => { if (im.src !== im.dataset.hi) { const pre = new Image(); pre.onload = () => { im.src = im.dataset.hi; }; pre.src = im.dataset.hi; } });
-  if (reduced) hiRes();
-  else {
-    el.animate([{ backgroundColor: 'transparent' }, { backgroundColor: getComputedStyle(el).backgroundColor }], { duration: 420, easing: 'ease-out' });
-    el.querySelectorAll('.lb__top, .lb__bottom, .lb__arrow').forEach(x => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 200, fill: 'backwards' }));
-    const fly = () => {
-      const r = o.from?.getBoundingClientRect(), last = startImg?.getBoundingClientRect();
-      if (!r || !last || !last.width) { track.animate([{ opacity: 0, transform: 'scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: EASE }); hiRes(); return; }
-      const k = r.width / last.width;
-      const dx = r.left + r.width / 2 - (last.left + last.width / 2), dy = r.top + r.height / 2 - (last.top + last.height / 2);
-      startImg.animate([{ transform: `translate(${dx}px,${dy}px) scale(${k})`, borderRadius: '10px' }, { transform: 'none', borderRadius: '6px' }], { duration: 620, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = hiRes;
-    };
-    if (startImg && !startImg.complete) startImg.decode?.().then(fly, fly); else fly();
-  }
+  if (reduced) { hiRes(); return { close }; }
+  const bg = getComputedStyle(el).backgroundColor;
+  el.animate([{ backgroundColor: 'rgba(0,0,0,0)' }, { backgroundColor: bg }], { duration: 460, easing: 'ease-out' });
+  chrome().forEach(x => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 480, delay: 260, fill: 'backwards', easing: 'ease-out' }));
+  const r0 = src?.getBoundingClientRect();
+  const fly = () => {
+    fitOne(slides[0], 0);
+    const a = first && r0 ? flip(first, r0, false) : null;
+    if (!a) { restoreSrc(); first?.animate([{ opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: EASE }); hiRes(); return; }
+    a.onfinish = hiRes;
+  };
+  // Hasta saber la proporción no se puede calcular el viaje: se espera a la primera imagen
+  if (first && !ratio(first, 0)) {
+    first.style.opacity = '0';
+    let waited = false;
+    const go = () => { if (waited) return; waited = true; first.style.opacity = ''; fly(); };
+    first.addEventListener(first.tagName === 'IMG' ? 'load' : 'loadedmetadata', go, { once: true });
+    setTimeout(go, 900);
+  } else fly();
   return { close };
 }
 

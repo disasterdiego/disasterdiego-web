@@ -4,17 +4,21 @@ try { on = localStorage.getItem('sound') !== 'off'; } catch {}
 
 // Safari solo deja arrancar el audio dentro de un toque o clic de verdad (touchend,
 // mousedown, click) y además necesita sonar algo en ese momento: un búfer en silencio
+const EVS = ['pointerdown', 'mousedown', 'touchend', 'click', 'keydown'];
 const unlock = () => {
   try {
+    if (!on) return;
     if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-    if (ctx.state !== 'running') {
+    // Ya despierto: no hace falta escuchar más clics (cada uno costaba)
+    if (ctx.state === 'running') { EVS.forEach(ev => removeEventListener(ev, unlock, { capture: true })); return; }
+    {
       ctx.resume?.();
       const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource();
       src.buffer = b; src.connect(ctx.destination); src.start(0);
     }
   } catch {}
 };
-['pointerdown', 'mousedown', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, unlock, { passive: true, capture: true }));
+EVS.forEach(ev => addEventListener(ev, unlock, { passive: true, capture: true }));
 
 // Si el contexto aún está despertando, el sonido espera a que arranque
 const ready = fn => { if (!on || !ctx) return; if (ctx.state === 'running') fn(); else ctx.resume?.().then(() => { if (ctx.state === 'running') fn(); }).catch(() => {}); };

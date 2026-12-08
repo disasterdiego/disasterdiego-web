@@ -6,6 +6,10 @@ export const mod = (v, m) => ((v % m) + m) % m;
 export const wrap = (v, size) => mod(v + size / 2, size) - size / 2;
 
 export const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Dónde está el puntero ahora mismo (para que una vista recién montada reaccione al instante,
+// sin esperar a que se mueva el ratón)
+export const pointer = { x: -1, y: -1, t: 0 };
+addEventListener('pointermove', e => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.t = performance.now(); }, { passive: true, capture: true });
 export const finePointer = matchMedia('(pointer: fine)').matches;
 export const isNarrow = () => innerWidth < 820;
 export const dpr = () => Math.min(devicePixelRatio || 1, isNarrow() ? 1.5 : 1.75);
@@ -56,7 +60,8 @@ export function loadImage(src) {
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.decoding = 'async';
-    img.onload = () => res(img);
+    // Descodificada fuera del hilo principal antes de entregarla (subirla a la GPU no da tirón)
+    img.onload = () => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => res(img));
     img.onerror = rej;
     img.src = src;
   });
@@ -121,6 +126,19 @@ export const VS_FULL = `
 attribute vec2 aPos; varying vec2 vUv;
 void main(){ vUv = aPos*.5+.5; gl_Position = vec4(aPos,0.,1.); }`;
 
+// ESQUINAS (el efecto Genie de la ronda 10): mientras te mueves, lo que se acerca a los
+// bordes se estira hacia fuera, más cuanto más cerca de una esquina (y += x²·y, x += y²·x,
+// como la galería de immersive-g.com). Quieto, todo recto. Nada gira ni se tuerce.
+// n: posición en coordenadas de recorte (-1..1); k: cuánto (0 quieto, ~1.4 a toda velocidad)
+export const EDGE = `
+vec2 edgeWarp(vec2 n, float k){
+  n.y += n.x*n.x*n.y*k;
+  n.x += n.y*n.y*n.x*k;
+  return n;
+}`;
+// Velocidad (px/s del contenido) → intensidad de las esquinas, con su propio suavizado
+export const edgeK = (speed, ref = 2600) => (reduced ? 0 : Math.min(1, Math.abs(speed) / ref) ** 1.1 * 1.0);
+
 // Ruido multi-octava: el mismo "borde rasgado" en toda la web
 export const NOISE = `
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
@@ -162,3 +180,8 @@ export function bindDrag(el, { onStart, onMove, onEnd, onTap } = {}) {
     removeEventListener('pointercancel', up);
   };
 }
+
+// Subidas a la GPU de una en una por fotograma (al entrar en una sección no se atasca todo)
+const uploads = [];
+export const queueUpload = fn => { uploads.push(fn); };
+ticker.add(() => { const f = uploads.shift(); if (f) { try { f(); } catch (e) { console.error(e); } } }, { always: true });

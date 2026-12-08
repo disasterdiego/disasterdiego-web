@@ -5,6 +5,7 @@
 // 03 Recorrido: un anillo que se arrastra; lo que queda en el centro está enfocado.
 // 04 Premios. 05 Contacto.
 import { ABOUT, PROJECTS, SOCIALS } from '../data.js';
+import { tr, L } from '../i18n.js';
 import { esc, ticker, damp, clamp, isNarrow, reduced, finePointer, getGL, program, fullscreenQuad, VS_FULL, texture, loadImage } from '../lib.js';
 
 // Tu foto limpia: el retrato entero, con aire blanco alrededor
@@ -12,11 +13,11 @@ const IMG = 'assets/home/clean.webp';
 const ZOOM = 1.02, FACE = [.5, .5];
 const pad = n => String(n).padStart(2, '0');
 const SECTIONS = [
-  { id: 'enfoque', name: 'Enfoque', dist: '∞' },
-  { id: 'marcas', name: 'Marcas', dist: '10 m' },
-  { id: 'recorrido', name: 'Recorrido', dist: '3 m' },
-  { id: 'premios', name: 'Premios', dist: '1 m' },
-  { id: 'contacto', name: 'Contacto', dist: '0,7 m' },
+  { id: 'enfoque', name: 'Enfoque', name_en: 'Focus', dist: '∞' },
+  { id: 'marcas', name: 'Marcas', name_en: 'Brands', dist: '10 m' },
+  { id: 'recorrido', name: 'Recorrido', name_en: 'Career', dist: '3 m' },
+  { id: 'premios', name: 'Premios', name_en: 'Awards', dist: '1 m' },
+  { id: 'contacto', name: 'Contacto', name_en: 'Contact', dist: '0,7 m', dist_en: '0.7 m' },
 ];
 
 const FS = `precision highp float;
@@ -35,7 +36,7 @@ void main(){
   vec2 q = uv - (uv-uMouse)*m*.18*uAmt - g*.05*rim*uAmt;
   vec2 d = g*.06*rim*uAmt + (uv-uMouse)*m*.012*uAmt;
   vec2 f = (q-.5)*uFit/uZoom+uFace, fd = d*uFit/uZoom;
-  vec3 c = vec3(texture2D(uTex,f+fd).r, texture2D(uTex,f+fd*.45).g, texture2D(uTex,f-fd*.7).b);
+  vec3 c = texture2D(uTex,f+fd*.4).rgb;
   c += rim*.05*uAmt + m*.025*uAmt;
   gl_FragColor = vec4(c,1.);
 }`;
@@ -47,33 +48,35 @@ const workFor = b => {
   return PROJECTS.advertising.filter(p => re.test(`${p.title} ${p.headerTitle || ''} ${p.client || ''} ${p.id}`));
 };
 
-const head = (i, extra = '') => `<header class="ap__head"><span class="ap__n">${pad(i + 1)}</span><h2>${SECTIONS[i].name}</h2><span class="ap__d">◎ ${SECTIONS[i].dist}</span>${extra}</header>`;
+const head = (i, extra = '') => `<header class="ap__head"><span class="ap__n">${pad(i + 1)}</span><h2>${L(SECTIONS[i], 'name')}</h2><span class="ap__d">◎ ${L(SECTIONS[i], 'dist')}</span>${extra}</header>`;
 
 export function mountAbout(root) {
-  const words = ABOUT.bio.split(/\s+/).map(w => `<span class="ap__w">${[...w].map(ch => `<span class="ap__l">${esc(ch)}</span>`).join('')}</span>`).join(' ');
+  // Texto letra a letra para la lente de capas (bio y «¿Hablamos?»)
+  const lensText = txt => txt.split(/\s+/).map(w => `<span class="ap__w">${[...w].map(ch => `<span class="ap__l">${esc(ch)}</span>`).join('')}</span>`).join(' ');
+  const words = lensText(L(ABOUT, 'bio'));
   const brands = ABOUT.brands.map((b, i) => {
     const work = workFor(b);
     const face = ABOUT.logos?.[b] ? `<img src="${ABOUT.logos[b]}" alt="" draggable="false">` : `<b>${esc(b)}</b>`;
     return `<li class="ap__brand" style="--i:${i}">
-      <button type="button" data-cursor-ui aria-expanded="false" aria-label="${esc(b)}: ${work.length} proyectos">
+      <button type="button" data-cursor-ui aria-expanded="false" aria-label="${esc(b)}: ${work.length} ${tr('proyectos', 'projects')}">
         <span class="ap__front">${face}<small>${esc(b)}</small></span>
-        <span class="ap__back"><small>${pad(work.length)} ${work.length === 1 ? 'proyecto' : 'proyectos'}</small>${work.length
+        <span class="ap__back"><small>${pad(work.length)} ${work.length === 1 ? tr('proyecto', 'project') : tr('proyectos', 'projects')}</small>${work.length
           ? work.map(p => `<a href="#/p/${p.id}" data-cursor-ui>${esc(p.title)} →</a>`).join('')
-          : '<em>Próximamente</em>'}</span>
+          : `<em>${tr('Próximamente', 'Coming soon')}</em>`}</span>
       </button></li>`;
   }).join('');
-  const career = ABOUT.career.map((r, i) => `<li class="ap__stop" data-i="${i}"><span>${esc(r.when)}</span><b>${esc(r.what)}</b><em>${esc(r.where)}</em>${r.desc ? `<p>${esc(r.desc)}</p>` : ''}</li>`).join('');
-  const awards = ABOUT.awards.map((r, i) => `<li><span class="ap__an">${pad(i + 1)}</span><b>${esc(r.what)}</b><span>${esc(r.where)}</span><span>${esc(r.when)}</span></li>`).join('');
+  const career = ABOUT.career.map((r, i) => `<li class="ap__stop" data-i="${i}"><span>${esc(L(r, 'when'))}</span><b>${esc(L(r, 'what'))}</b><em>${esc(L(r, 'where'))}</em>${r.desc ? `<p>${esc(L(r, 'desc'))}</p>` : ''}</li>`).join('');
+  const awards = ABOUT.awards.map((r, i) => `<li><span class="ap__an">${pad(i + 1)}</span><b>${esc(L(r, 'what'))}</b><span>${esc(L(r, 'where'))}</span><span>${esc(L(r, 'when'))}</span></li>`).join('');
   const mail = SOCIALS.find(s => s.key === 'mail');
   const nets = SOCIALS.filter(s => s.key !== 'mail').map(s => `<a href="${s.href}" target="_blank" rel="noopener noreferrer" data-cursor-ui>${esc(s.label)} ↗</a>`).join('');
 
   root.innerHTML = `
     <div class="ap">
-      <aside class="ap__ring ap__barrel" id="ap-ring" aria-label="Secciones">
-        <p class="ap__bk">Enfoque</p>
+      <aside class="ap__ring ap__barrel" id="ap-ring" aria-label="${tr('Secciones', 'Sections')}">
+        <p class="ap__bk">${tr('Enfoque', 'Focus')}</p>
         <div class="ap__bbody">
           <i class="ap__bscale" id="ap-ticks" aria-hidden="true"></i>
-          <ol>${SECTIONS.map((s, i) => `<li><a href="#a-${s.id}" data-s="${i}" data-cursor-ui><em>${s.dist}</em><span>${s.name}</span></a></li>`).join('')}</ol>
+          <ol>${SECTIONS.map((s, i) => `<li><a href="#a-${s.id}" data-s="${i}" data-cursor-ui><em>${L(s, 'dist')}</em><span>${L(s, 'name')}</span></a></li>`).join('')}</ol>
           <i class="ap__needle" id="ap-needle" aria-hidden="true"></i>
         </div>
         <p class="ap__bk" id="ap-dist">∞</p>
@@ -86,19 +89,19 @@ export function mountAbout(root) {
           <figure class="ap__eye" id="fig"><canvas id="agl" aria-hidden="true"></canvas><img class="ap__flat" src="${IMG}" alt="Diego" hidden style="object-position:50% 30%"><i class="ap__cross" aria-hidden="true"></i></figure>
         </div>
         <div class="ap__row">
-          <p class="ap__now"><span>Ahora</span><b>${esc(ABOUT.now.what)}</b><em>${esc(ABOUT.now.where)}</em></p>
-          <p class="ap__short">${esc(ABOUT.short)}</p>
-          <p class="ap__more">Baja para enfocar ↓</p>
+          <p class="ap__now"><span>${tr('Ahora', 'Now')}</span><b>${esc(L(ABOUT.now, 'what'))}</b><em>${esc(L(ABOUT.now, 'where'))}</em></p>
+          <p class="ap__short">${esc(L(ABOUT, 'short'))}</p>
+          <p class="ap__more">${tr('Baja para enfocar', 'Scroll to focus')} ↓</p>
         </div>
       </section>
 
       <section class="ap__s" id="a-marcas" data-s="1">
-        ${head(1, `<p class="ap__tip">${finePointer ? 'Pasa por una marca' : 'Toca una marca'} para ver qué hicimos juntos</p>`)}
+        ${head(1, `<p class="ap__tip">${finePointer ? tr('Pasa por una marca para ver qué hicimos juntos', 'Hover a brand to see what we made together') : tr('Toca una marca para ver qué hicimos juntos', 'Tap a brand to see what we made together')}</p>`)}
         <ul class="ap__brands" id="ap-brands">${brands}</ul>
       </section>
 
       <section class="ap__s" id="a-recorrido" data-s="2">
-        ${head(2, '<p class="ap__tip">Arrastra el anillo ↔</p>')}
+        ${head(2, `<p class="ap__tip">${tr('Arrastra el anillo', 'Drag the ring')} ↔</p>`)}
         <div class="ap__dial" id="ap-dial">
           <div class="ap__scale" aria-hidden="true"></div>
           <ol class="ap__track" id="ap-track">${career}</ol>
@@ -113,7 +116,7 @@ export function mountAbout(root) {
 
       <section class="ap__s ap__contact" id="a-contacto" data-s="4">
         ${head(4)}
-        <a class="ap__mail" href="${mail?.href || '#'}" data-cursor-ui><span>¿Hablamos?</span><small>${esc((mail?.href || '').replace('mailto:', ''))} →</small></a>
+        <a class="ap__mail" href="${mail?.href || '#'}" data-cursor-ui><span aria-label="${tr('¿Hablamos?', 'Shall we talk?')}">${lensText(tr('¿Hablamos?', 'Shall we talk?'))}</span><small>${esc((mail?.href || '').replace('mailto:', ''))} →</small></a>
         <p class="ap__nets">${nets}</p>
       </section>
     </div>`;
@@ -139,7 +142,7 @@ export function mountAbout(root) {
     if (i === active) return;
     active = i;
     ringLinks.forEach((a, k) => a.classList.toggle('is-on', k === i));
-    dist.textContent = SECTIONS[i].dist;
+    dist.textContent = L(SECTIONS[i], 'dist');
     dist.animate?.([{ filter: 'blur(4px)', opacity: .2 }, { filter: 'none', opacity: 1 }], 420);
   }), { root, rootMargin: '-45% 0px -45% 0px' });
   secs.forEach(s => io.observe(s));
@@ -178,9 +181,11 @@ export function mountAbout(root) {
   on(dial, 'wheel', e => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) { e.preventDefault(); tpos = clamp(tpos + e.deltaX / 300, 0, maxPos()); clearTimeout(dial._t); dial._t = setTimeout(() => { tpos = Math.round(tpos); }, 140); } }, { passive: false });
 
   // ---------- 01 Enfoque: lente sobre las palabras ----------
-  const bio = $('#ap-bio'), wordEls = [...bio.querySelectorAll('.ap__l')];
+  // La misma lente de capas en la bio y en «¿Hablamos?»
+  const bio = $('#ap-bio'), wordEls = [...bio.querySelectorAll('.ap__l'), ...root.querySelectorAll('.ap__mail .ap__l')];
   let wc = [];
-  const measure = () => { wc = wordEls.map(w => { const r = w.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); };
+  // Cada letra guarda su centro y, en el titular grande, un radio a su escala
+  const measure = () => { wc = wordEls.map(w => { const r = w.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, w.closest('.ap__mail') ? r.height * 1.25 : 0]; }); };
   let px = -1e4, py = -1e4, lx = -1e4, ly = -1e4, pointerT = 0;
   on(root, 'pointermove', e => { if (e.pointerType === 'mouse') { px = e.clientX; py = e.clientY; pointerT = 2; } }, { passive: true });
   on(root, 'scroll', () => { measure(); }, { passive: true });
@@ -241,9 +246,14 @@ export function mountAbout(root) {
     wordEls.forEach((w, i) => {
       const c = wc[i];
       if (!c) return;
-      const f = clamp(1 - Math.hypot(c[0] - lx, c[1] - ly) / R, 0, 1);
+      const ddx = c[0] - lx, ddy = c[1] - ly, dd = Math.hypot(ddx, ddy);
+      const f = clamp(1 - dd / Math.max(R, c[2]), 0, 1);
       const v = f * f * (3 - 2 * f);
-      if (Math.abs((w._v || 0) - v) > .004) { w._v = v; w.style.setProperty('--f', v.toFixed(3)); }
+      // Capas: cada letra, en su sitio, se abre en copias desenfocadas
+      if (Math.abs((w._v || 0) - v) > .004) {
+        w._v = v;
+        w.style.setProperty('--f', v.toFixed(3));
+      }
     });
     // El retrato mira hacia donde está la lente de las palabras
     const fb = fig.getBoundingClientRect();

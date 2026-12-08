@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>disasterdiego — art direction, design, content</title>
+  <meta name="robots" content="noindex">
   <meta name="description" content="Portfolio de disasterdiego: dirección de arte, publicidad, diseño y contenido.">
   <meta name="theme-color" content="#eeeeeb">
   <meta property="og:title" content="disasterdiego">
@@ -16,6 +17,15 @@
   <link rel="preconnect" href="https://images.unsplash.com">
   <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne+Mono&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/main.css?v=21">
+  <link rel="stylesheet" href="css/v2.css?v=2">
+  <link rel="stylesheet" href="css/homes.css?v=2">
+  <link rel="stylesheet" href="css/adv.css?v=1">
+  <link rel="stylesheet" href="css/proj.css?v=1">
+  <link rel="stylesheet" href="css/des.css?v=1">
+  <link rel="stylesheet" href="css/con.css?v=1">
+  <link rel="stylesheet" href="css/abo.css?v=1">
+  <link rel="stylesheet" href="css/v3.css?v=2">
+  <link rel="stylesheet" href="css/v4.css?v=23">
   <script type="module" src="js/main.js"></script>
 </head>
 <body class="is-loading">
@@ -40,42 +50,21 @@
   <button type="button" class="hud" id="hud" data-cursor-ui aria-label="Cambiar cursor"><span id="hud-t">MAD 00:00:00</span><span id="hud-l"></span><span class="hud__c" id="hud-c"></span></button>
   <button type="button" class="night" id="night" data-cursor-ui aria-pressed="false" aria-label="Modo noche"><svg class="night__sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path transform="rotate(0 12 12)" d="M12 2.2v2.6"/><path transform="rotate(45 12 12)" d="M12 2.2v2.6"/><path transform="rotate(90 12 12)" d="M12 2.2v2.6"/><path transform="rotate(135 12 12)" d="M12 2.2v2.6"/><path transform="rotate(180 12 12)" d="M12 2.2v2.6"/><path transform="rotate(225 12 12)" d="M12 2.2v2.6"/><path transform="rotate(270 12 12)" d="M12 2.2v2.6"/><path transform="rotate(315 12 12)" d="M12 2.2v2.6"/></svg><svg class="night__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z"/></svg></button>
   <svg class="sr" aria-hidden="true" focusable="false">
-    <!-- Aberración cromática: separa rojo y azul en direcciones opuestas -->
-    <filter id="ca" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB">
-      <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/>
-      <feOffset in="r" id="ca-r" dx="0" dy="0" result="ro"/>
-      <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g"/>
-      <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b"/>
-      <feOffset in="b" id="ca-b" dx="0" dy="0" result="bo"/>
-      <feBlend in="ro" in2="g" mode="screen" result="rg"/>
-      <feBlend in="rg" in2="bo" mode="screen"/>
-    </filter>
-    <!-- Cristal líquido del cursor: tres desplazamientos (rojo, verde, azul) con el mismo mapa -->
+    <!-- Cristal líquido del cursor: refracta lo que hay debajo, sin separar el color -->
     <filter id="lg" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
       <feImage id="lg-map" x="0" y="0" width="58" height="58" preserveAspectRatio="none" result="map"/>
-      <feDisplacementMap in="SourceGraphic" in2="map" scale="26" xChannelSelector="R" yChannelSelector="G" result="dr"/>
-      <feColorMatrix in="dr" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/>
-      <feDisplacementMap in="SourceGraphic" in2="map" scale="22" xChannelSelector="R" yChannelSelector="G" result="dg"/>
-      <feColorMatrix in="dg" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g"/>
-      <feDisplacementMap in="SourceGraphic" in2="map" scale="19" xChannelSelector="R" yChannelSelector="G" result="db"/>
-      <feColorMatrix in="db" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b"/>
-      <feBlend in="r" in2="g" mode="screen" result="rg"/>
-      <feBlend in="rg" in2="b" mode="screen"/>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="22" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
-    <filter id="ca-near" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="1.6" result="s"/><feColorMatrix in="s" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/><feOffset in="r" dx="-8" dy="2" result="ro"/><feColorMatrix in="s" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g"/><feColorMatrix in="s" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b"/><feOffset in="b" dx="8" dy="-2" result="bo"/><feBlend in="ro" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="bo" mode="screen"/></filter>
-    <filter id="ca-far" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceGraphic" stdDeviation="3.4" result="s"/><feColorMatrix in="s" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r"/><feOffset in="r" dx="-18" dy="4" result="ro"/><feColorMatrix in="s" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g"/><feColorMatrix in="s" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="b"/><feOffset in="b" dx="18" dy="-4" result="bo"/><feBlend in="ro" in2="g" mode="screen" result="rg"/><feBlend in="rg" in2="bo" mode="screen"/></filter>
   </svg>
   <div class="grain" aria-hidden="true"></div>
-  <!-- CARGA: una lente que enfoca. Al terminar se abre y deja ver la web -->
-  <div class="loader" id="loader" aria-hidden="true">
-    <p class="loader__top"><span>disasterdiego</span><span>ART DIRECTION — ADVERTISING · DESIGN · CONTENT</span></p>
-    <div class="loader__lens" id="loader-lens">
-      <div class="loader__glass"><img id="loader-shot" src="assets/id/inverted.webp" alt=""></div>
-      <svg class="loader__ring" id="loader-ring" viewBox="0 0 200 200"><circle cx="100" cy="100" r="98"/></svg>
-      <i class="loader__cross"></i>
-    </div>
-    <p class="loader__word">disasterdiego</p>
-    <p class="loader__foot"><span>F/1.4 · <em id="loader-dist">∞</em></span><span>ENFOCANDO</span><span>[<b id="loader-count">000</b>]</span></p>
+  <!-- CARGA (ronda 13): la cara de puntos se construye, se va a la izquierda del todo, se
+       escribe tu nombre y el texto de apoyo, a la derecha una rueda de puntos carga y el iris
+       de cámara de la web se cierra y se abre sobre la home -->
+  <div class="ld" id="loader" aria-hidden="true">
+    <i class="ld__bg"></i>
+    <canvas class="ld__dots" id="loader-dots"></canvas>
+    <div class="ld__type" id="loader-type"><p class="ld__name" id="loader-name"></p><p class="ld__line" id="loader-line"></p></div>
+    <div class="ld__meter" id="loader-meter"><span class="ld__pc" id="loader-pc">000</span><span class="ld__lbl" id="loader-lbl"></span></div>
   </div>
     <div class="cursor" id="cursor" aria-hidden="true"></div>
   <noscript><p style="padding:2rem 1rem">Esta web necesita JavaScript para mostrar el portfolio.</p></noscript>

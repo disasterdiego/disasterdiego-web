@@ -1,16 +1,25 @@
 import { SOCIALS, WORLDS, PROJECTS, DESIGN, CONTENT, findProject } from './data.js';
 import { ticker, lerp, damp, finePointer, reduced, esc, opt } from './lib.js';
 import { initFx, fxHide } from './fx.js';
+import { runIntro } from './intro.js';
 import { initScan } from './scan.js';
 import { sound } from './sound.js';
 import { onCursorChange, glassMap } from './cursor-mode.js';
-import { initDisaster } from './disaster.js';
+import { initDisaster } from './disaster2.js';
 import { mountHome } from './views/home.js';
 import { mountAdvertising } from './views/advertising.js';
 import { mountDesign } from './views/design.js';
 import { mountContent } from './views/content.js';
 import { mountAbout } from './views/about.js';
 import { mountProject } from './views/project.js';
+import { mountLab } from './views/lab.js';
+import { mountPoints } from './views/points.js';
+import { mountCabeza } from './views/cabeza.js';
+import { mountFoco } from './views/foco.js';
+import { pulse } from './flow.js';
+import { tr, getLang, setLang, onLang } from './i18n.js';
+import { smoothScroll } from './smooth.js';
+import './lq.js';
 
 const $ = id => document.getElementById(id);
 const view = $('view');
@@ -31,10 +40,13 @@ const syncSound = () => {
 soundBtn.addEventListener('click', () => { sound.toggle(); syncSound(); });
 syncSound();
 
+// Acceso al Lab (solo durante la revisión de la v2)
+// Ronda 14: fuera el botón del Lab (sigue en #/lab para quien tenga el enlace)
+
 // ---------- Menú: las cuatro secciones siempre a la vista ----------
 $('nav-links').innerHTML = WORLDS.map((w, i) => `
   <a class="nav__link" href="#/${w.id}" data-world="${w.id}" style="--i:${i}" data-cursor-ui>
-    <span class="nav__n">0${i + 1}</span><span class="nav__t">${esc(w.label)}</span>${COUNTS[w.id] ? `<sup>${String(COUNTS[w.id]).padStart(2, '0')}</sup>` : ''}
+    <span class="nav__n">0${i + 1}</span><span class="nav__t">${esc(w.label)}</span>
   </a>`).join('');
 
 // Móvil: el menú se despliega abajo, cerca del dedo, y las secciones de arriba se van
@@ -49,7 +61,7 @@ const setMenu = open => {
   document.body.classList.toggle('menu-open', open);
   menuBtn.setAttribute('aria-expanded', open);
   navPanel.inert = !open;
-  $('menu-label').textContent = open ? 'Close' : 'Menu';
+  $('menu-label').textContent = open ? tr('Cerrar', 'Close') : tr('Menú', 'Menu');
 };
 menuBtn.addEventListener('click', () => setMenu(!document.body.classList.contains('menu-open')));
 navPanel.addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
@@ -78,6 +90,12 @@ export function setBarSlot(html) {
 // ---------- Cursor ----------
 const cursor = $('cursor');
 cursor.innerHTML = '<span class="cursor__label"></span>';
+// El punto negro va suelto, pegado al ratón; la gota de cristal le sigue con un muelle
+// (un pelín por detrás y con algo de rebote): así se ve siempre y se nota fluido
+const pin = document.createElement('i');
+pin.className = 'cpin';
+pin.setAttribute('aria-hidden', 'true');
+document.body.append(pin);
 const cLabel = cursor.querySelector('.cursor__label');
 // Pista de gesto: flechas y una palabra junto a la gota. Aparece al entrar en una página
 // y se va sola a los pocos segundos o en cuanto se hace el gesto; vuelve al regresar.
@@ -91,8 +109,10 @@ export function setCursorLabel(html) {
   cLabel.innerHTML = html || '';
   document.body.classList.toggle('cursor-label', !!html);
 }
-const GESTURE = { advertising: 'xy', design: 'xy', content: 'y', about: 'y', project: 'y' };
-const WORD = { x: 'Desliza', y: 'Scroll', xy: 'Arrastra', z: 'Avanza' };
+// Home del Lab con cursor propio: la gota se queda en punto, como en la home
+const HXDOT = { revelado: 1, volumen: 1, objetivo: 1, copia: 1, mesa: 1, cromo: 1, tipo: 1, visor: 1, zoom: 1, reel: 1, cilindro: 1, tela: 1, pila: 1, tira: 1, mosaico: 1, lista: 1, vallas: 1, proyector: 1, lienzo: 1, capas: 1, maqueta: 1, trailer: 1 };
+const GESTURE = { advertising: 'xy', design: 'xy', content: 'y', about: 'y', project: 'y', lab: 'y' };
+const WORD = () => ({ x: tr('Desliza', 'Swipe'), y: 'Scroll', xy: tr('Arrastra', 'Drag'), z: tr('Avanza', 'Move in') });
 let hintOn = false, hintT = 0;
 const hintOff = () => { hintOn = false; clearTimeout(hintT); hint.classList.remove('is-on'); };
 function resetHint() {
@@ -120,7 +140,8 @@ if (finePointer) {
   };
   onCursorChange(c => { cfg = c; setLens(c.w, c.h, c.r, c.glass); });
 
-  let tx = innerWidth / 2, ty = innerHeight / 2, x = tx, y = ty, s = 0, a = 0, k = 1, sz = 34, g = '', ui = null, lastUi = null, dx0 = 0, dy0 = 0;
+  let tx = innerWidth / 2, ty = innerHeight / 2, x = tx, y = ty, s = 0, a = 0, k = 1, sz = 26, g = '', ui = null, lastUi = null, dx0 = 0, dy0 = 0;
+  let svx = 0, svy = 0, px1 = tx, py1 = ty;
   addEventListener('pointermove', e => {
     tx = e.clientX; ty = e.clientY;
     // Si ya arrastra, la pista sobra
@@ -140,13 +161,18 @@ if (finePointer) {
   addEventListener('pointerdown', e => { dx0 = e.clientX; dy0 = e.clientY; document.body.classList.add('cursor-down'); });
   addEventListener('pointerup', () => document.body.classList.remove('cursor-down'));
   ticker.add(dt => {
-    const home = document.body.dataset.route === 'home' && !document.body.classList.contains('menu-open');
+    const home = (document.body.dataset.route === 'home' || document.body.dataset.route in HXDOT) && !document.body.classList.contains('menu-open');
     const down = document.body.classList.contains('cursor-down');
-    // En la home la lente grande ya está: la gota es un punto que crece junto a los botones
-    const dot = home && !ui;
-    const want = dot ? 6 : ui ? 54 : cfg.w;
+    // El mismo cursor en toda la web (también en la home): la gota crece junto a los botones
+    const dot = false;
+    const want = ui ? 40 : cfg.w;
     const px = x, py = y;
-    x = damp(x, tx, 18, dt); y = damp(y, ty, 18, dt);
+    // Muelle con poco amortiguamiento: la gota llega, se pasa un poco y vuelve
+    const st = Math.min(dt, 1 / 30);
+    svx += ((tx - x) * 240 - svx * 21) * st; svy += ((ty - y) * 240 - svy * 21) * st;
+    x += svx * st; y += svy * st;
+    px1 = damp(px1, tx, 38, dt); py1 = damp(py1, ty, 38, dt);
+    pin.style.transform = `translate3d(${px1.toFixed(1)}px,${py1.toFixed(1)}px,0)`;
     const ux = (x - px) / Math.max(dt, .001), uy = (y - py) / Math.max(dt, .001), sp = Math.hypot(ux, uy);
     s = damp(s, dot ? 0 : Math.min(sp / 2600, .45), 10, dt);
     if (sp > 40) a = Math.atan2(uy, ux);
@@ -166,7 +192,7 @@ if (finePointer) {
     const show = hintOn && !!g && !ui && !home && !document.body.classList.contains('cursor-label');
     hint.classList.toggle('is-on', show);
     if (show) {
-      if (hint.dataset.g !== g) { hint.dataset.g = g; hWord.textContent = WORD[g] || ''; }
+      if (hint.dataset.g !== g) { hint.dataset.g = g; hWord.textContent = WORD()[g] || ''; }
       hint.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
     }
   }, { always: true });
@@ -174,15 +200,38 @@ if (finePointer) {
 document.addEventListener('click', e => { if (e.target.closest?.('a,button')) sound.click(); }, true);
 
 // ---------- Router (hash: funciona en cualquier hosting estático) ----------
+// Pruebas del Lab con página propia
+const LABS = { puntos: 'Puntos', cabeza: 'Cabeza', foco: 'Foco', revelado: 'Revelado', volumen: 'Volumen', objetivo: 'Objetivo', copia: 'Fotocopiadora', mesa: 'Mesa de luz', cromo: 'Cromo', tipo: 'Tipografía líquida', visor: 'Visor', zoom: 'Zoom infinito', reel: 'Reel a mando', cilindro: 'Cilindro', tela: 'Tela', pila: 'Pila de copias', tira: 'Tira de película', mosaico: 'Mosaico vivo', lista: 'Lista con ventana', vallas: 'Vallas', atlas: 'Atlas', proyector: 'Proyector', montaje: 'Línea de montaje', pelicula: 'Película', moviola: 'Mesa de montaje', lienzo: 'Lienzo continuo', minuto: 'Caso en 60 segundos', capas: 'Capas', maqueta: 'Maqueta', tablero: 'Tablero', lectura: 'Lectura dividida', trailer: 'Tráiler del siguiente', presentacion: 'Modo presentación' };
+// Las diez home de la tercera ronda se cargan solo al entrar en cada una
+const ADV = new Set(['cilindro', 'tela', 'pila', 'tira', 'mosaico', 'lista', 'vallas', 'atlas', 'proyector', 'montaje', 'pelicula', 'moviola', 'lienzo', 'minuto', 'capas', 'maqueta', 'tablero', 'lectura', 'trailer', 'presentacion']);
+const lazy = (file, fn) => (root, route) => {
+  let off = null, dead = false;
+  import(`./views/h/${file}.js`).then(m => { if (!dead) off = m[fn](root, route); }).catch(err => console.error(err));
+  return () => { dead = true; off?.(); };
+};
+const HX = { revelado: 'mountRevelado', volumen: 'mountVolumen', objetivo: 'mountObjetivo', copia: 'mountCopia', mesa: 'mountMesa', cromo: 'mountCromo', tipo: 'mountTipo', visor: 'mountVisor', zoom: 'mountZoom', reel: 'mountReel',
+  cilindro: 'mountCilindro', tela: 'mountTela', pila: 'mountPila', tira: 'mountTira', mosaico: 'mountMosaico', lista: 'mountLista', vallas: 'mountVallas', atlas: 'mountAtlas', proyector: 'mountProyector', montaje: 'mountMontaje',
+  pelicula: 'mountPelicula', moviola: 'mountMoviola', lienzo: 'mountLienzo', minuto: 'mountMinuto', capas: 'mountCapas', maqueta: 'mountMaqueta', tablero: 'mountTablero', lectura: 'mountLectura', trailer: 'mountTrailer', presentacion: 'mountPresentacion' };
 function parse() {
   const [a, b] = location.hash.replace(/^#\/?/, '').split('/');
   if (a === 'p' && findProject(b)) return { name: 'project', id: b, key: `p/${b}`, title: findProject(b).title, label: findProject(b).title };
+  if (a === 'lab') return LABS[b] ? { name: b, key: `lab/${b}`, title: `${LABS[b]} — Lab`, label: 'Lab' } : { name: 'lab', key: 'lab', title: 'Lab', label: 'Lab' };
   const i = WORLDS.findIndex(w => w.id === a);
   if (i >= 0) return { name: a, key: a, title: WORLDS[i].label, label: `0${i + 1} ${WORLDS[i].label}` };
   return { name: 'home', key: '', title: '', label: 'disasterdiego' };
 }
 
-const MOUNT = { home: mountHome, advertising: mountAdvertising, design: mountDesign, content: mountContent, about: mountAbout, project: mountProject };
+const MOUNT = { home: mountHome, advertising: mountAdvertising, design: mountDesign, content: mountContent, about: mountAbout, project: mountProject, lab: mountLab, puntos: mountPoints, cabeza: mountCabeza, foco: mountFoco };
+// Design, Content y About del Lab: nombre de ruta → título; la función se llama mount + Nombre
+const R5 = {
+  design: { fuelle: 'Fuelle', taco: 'Taco de pósters', pegada: 'Muro de pegada', riso: 'Risografía', globo: 'Globo', rejilla: 'Rejilla elástica', folio: 'Folioscopio', orbita2: 'Órbita 2', corte: 'Mesa de corte', feed: 'Feed que estalla' },
+  content: { pantallas: 'Pared de pantallas', movil: 'Móvil 3D', cascada: 'Cascada', zapping: 'Zapping', comentarios: 'Comentarios vivos', ritmo: 'Curva de ritmo', moviles: 'Carrusel de móviles', barras: 'Código de barras', proyeccion: 'Proyección', cubo: 'Cubo de historias' },
+  about: { entrevista: 'Entrevista', ficha: 'Ficha de objetivo', documento: 'Documento', helice: 'Hélice', gravedad: 'Marcas con gravedad', retrato: 'Retrato en capas', ticket: 'CV que se imprime', exif: 'EXIF', manifiesto: 'Manifiesto', disparo: 'Disparo' },
+};
+const WORLD_OF = {};
+for (const w in R5) for (const k in R5[w]) { LABS[k] = R5[w][k]; HX[k] = `mount${k[0].toUpperCase()}${k.slice(1)}`; WORLD_OF[k] = w; }
+for (const k of ['pegada', 'riso', 'zapping', 'proyeccion', 'retrato', 'manifiesto', 'movil']) HXDOT[k] = 1;
+for (const k in HX) MOUNT[k] = lazy(k, HX[k]);
 let destroy = null, currentKey = null, busy = false, queued = false;
 
 function swap(route) {
@@ -195,29 +244,48 @@ function swap(route) {
   view.className = `view view--${route.name}`;
   view.scrollTop = 0;
   document.body.dataset.route = route.name;
-  hudL.textContent = lensFor(route);
   document.title = route.title ? `${route.title} — disasterdiego` : 'disasterdiego — art direction, design, content';
-  const active = route.name === 'project' ? 'advertising' : route.name;
+  const active = route.name === 'project' || ADV.has(route.name) ? 'advertising' : WORLD_OF[route.name] || route.name;
   document.querySelectorAll('[data-world]').forEach(n => n.classList.toggle('is-active', n.dataset.world === active));
   destroy = MOUNT[route.name](view, route);
+  // Las páginas largas (About, Lab) heredan el scroll suave; el proyecto monta el suyo
+  if (route.name === 'about' || route.name === 'lab') { const sm = smoothScroll(view), d0 = destroy; destroy = () => { sm.destroy?.(); d0?.(); }; }
   currentKey = route.key;
+  try { const k = 'dd-visto', l = JSON.parse(sessionStorage.getItem(k) || '[]'), t = route.title || 'Home'; if (l[l.length - 1] !== t) { l.push(t); sessionStorage.setItem(k, JSON.stringify(l.slice(-30))); } } catch {}
   resetHint();
 }
 
 const wait = ms => new Promise(r => setTimeout(r, reduced ? 20 : ms));
 
-// Hora y lente: cada sección y cada proyecto tiene su propia óptica
+// HUD de abajo a la izquierda: el sitio, la hora y las horas de luz de hoy en Madrid
+// (amanecer y puesta de sol calculados aquí mismo, sin pedir nada a ningún servicio)
 const hudT = $('hud-t'), hudL = $('hud-l');
-const LENSES = { home: '50MM · F/1.4', advertising: '35MM · F/2.0', design: '100MM MACRO · F/4', content: '24MM · F/2.8 · 9:16', about: '85MM · F/1.2' };
-const lensFor = route => {
-  if (route.name !== 'project') return LENSES[route.name];
-  let h = 0;
-  for (const c of route.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return `${[24, 28, 35, 50, 85, 105][h % 6]}MM · F/${['1.4', '2.0', '2.8', '4'][(h >> 3) % 4]}`;
-};
+const lensFor = () => '';
 const hud = $('hud'), hudC = $('hud-c');
-// Solo queda un cursor: la hora y la lente ya no cambian de cursor
-const clock = () => { hudT.textContent = `MAD ${new Date().toLocaleTimeString('es-ES', { hour12: false, timeZone: 'Europe/Madrid' })}`; };
+{
+  let pv = 0, lastPv = -1;
+  ticker.add(dt => {
+    pv = damp(pv, Math.min(1, Math.abs(pulse.v)), 6, dt);
+    if (Math.abs(pv - lastPv) > .004) { lastPv = pv; document.documentElement.style.setProperty('--pv', pv.toFixed(3)); }
+  });
+}
+const sunMadrid = now => {
+  const rad = Math.PI / 180, lat = 40.4168, lon = -3.7038;
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now).split('-').map(Number);
+  const [y, m, d] = parts, day = (Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 0)) / 864e5, g = 2 * Math.PI / 365 * (day - 1);
+  const eqt = 229.18 * (.000075 + .001868 * Math.cos(g) - .032077 * Math.sin(g) - .014615 * Math.cos(2 * g) - .040849 * Math.sin(2 * g));
+  const dec = .006918 - .399912 * Math.cos(g) + .070257 * Math.sin(g) - .006758 * Math.cos(2 * g) + .000907 * Math.sin(2 * g) - .002697 * Math.cos(3 * g) + .00148 * Math.sin(3 * g);
+  const ha = Math.acos(Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(dec)) - Math.tan(lat * rad) * Math.tan(dec)) / rad;
+  const fmt = min => new Date(Date.UTC(y, m - 1, d, 0, Math.round(min))).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Europe/Madrid' });
+  return `${fmt(720 - 4 * (lon + ha) - eqt)}–${fmt(720 - 4 * (lon - ha) - eqt)}`;
+};
+let sunDay = '', sunTxt = '';
+const clock = () => {
+  const now = new Date(), dk = now.toDateString();
+  if (dk !== sunDay) { sunDay = dk; sunTxt = sunMadrid(now); }
+  hudT.textContent = `MADRID ${now.toLocaleTimeString('es-ES', { hour12: false, timeZone: 'Europe/Madrid' })}`;
+  hudL.textContent = `${tr('SOL', 'SUN')} ${sunTxt}`;
+};
 clock();
 setInterval(clock, 1000);
 
@@ -246,20 +314,49 @@ export function toggleNight() {
   }).catch(() => {});
 }
 nightBtn.addEventListener('click', toggleNight);
+
+// Idioma: ES / EN al momento. La vista actual se vuelve a montar en el sitio donde estaba
+const langBtn = document.createElement('button');
+langBtn.type = 'button'; langBtn.className = 'langb'; langBtn.id = 'lang';
+langBtn.setAttribute('data-cursor-ui', '');
+langBtn.innerHTML = '<span data-l="es">ES</span><span data-l="en">EN</span><i aria-hidden="true"></i>';
+const syncLang = () => {
+  const l = getLang();
+  langBtn.dataset.lang = l;
+  langBtn.setAttribute('aria-label', l === 'es' ? 'Switch to English' : 'Cambiar a español');
+  $('menu-label').textContent = document.body.classList.contains('menu-open') ? tr('Cerrar', 'Close') : tr('Menú', 'Menu');
+  document.querySelector('.skip').textContent = tr('Saltar al contenido', 'Skip to content');
+  nightBtn.setAttribute('aria-label', tr('Modo noche', 'Night mode'));
+  soundBtn.setAttribute('aria-label', tr('Sonido', 'Sound'));
+  $('socials').setAttribute('aria-label', tr('Contacto', 'Contact'));
+};
+syncLang();
+export function toggleLang() { sound.tick(); setLang(getLang() === 'es' ? 'en' : 'es'); }
+langBtn.addEventListener('click', toggleLang);
+onLang(() => {
+  syncLang();
+  clock();
+  if (!currentKey && currentKey !== '') return;
+  const route = parse(), y = view.scrollTop;
+  try { swap(route); } catch (err) { console.error(err); }
+  requestAnimationFrame(() => { view.scrollTop = y; });
+  if (!reduced) view.animate([{ opacity: .25, filter: 'blur(3px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+});
 // En móvil el botón vive junto a las redes
 const mqNarrow = matchMedia('(max-width: 819px)');
 // y las redes dentro del desplegable: abajo solo queda la pastilla centrada
 // Modo Disaster: su botón va junto al sol/luna
 const dzBtn = initDisaster();
 const placeNight = () => {
-  if (mqNarrow.matches) { $('socials').append(dzBtn, nightBtn); $('nav-panel').append($('socials')); }
-  else { hud.after(dzBtn, nightBtn); $('bar').after($('socials')); }
+  if (mqNarrow.matches) { $('socials').append(dzBtn, langBtn, nightBtn); $('nav-panel').append($('socials')); }
+  else { hud.after(dzBtn, langBtn, nightBtn); $('bar').after($('socials')); }
 };
 placeNight();
 mqNarrow.addEventListener?.('change', placeNight);
 addEventListener('keydown', e => {
   if (e.target.closest?.('input,textarea') || e.metaKey || e.ctrlKey) return;
   if (e.key === 'n' || e.key === 'N') toggleNight();
+  if (e.key === 'l' || e.key === 'L') toggleLang();
 });
 
 // Transición: la lente se cierra desenfocando de fuera hacia dentro y, al abrirse,
@@ -278,17 +375,60 @@ const iris = (from, to, dur) => new Promise(done => {
     if (p >= 1) { stop(); done(); }
   });
 });
+// Continuidad: la portada que tocas viaja hasta ser la cabecera del proyecto
+let carry = null;
+export function carryTo(hash, rect, src) {
+  if (reduced || busy) { location.hash = hash; return; }
+  carry = { rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height }, src };
+  location.hash = hash;
+}
+async function carryNav(route, c) {
+  const el = document.createElement('div');
+  el.className = 'carry';
+  el.innerHTML = `<img src="${c.src}" alt="">`;
+  Object.assign(el.style, { left: `${c.rect.left}px`, top: `${c.rect.top}px`, width: `${c.rect.width}px`, height: `${c.rect.height}px` });
+  document.body.append(el);
+  view.classList.add('is-leaving');
+  await wait(170);
+  try { swap(route); } catch (err) { console.error(err); }
+  view.classList.remove('is-leaving');
+  view.classList.add('is-carrying');
+  const hero = view.querySelector('.p > .m');
+  const r = hero?.getBoundingClientRect();
+  if (r && r.width) {
+    hero.classList.add('is-in', 'is-held');
+    const a = el.animate([
+      { left: `${c.rect.left}px`, top: `${c.rect.top}px`, width: `${c.rect.width}px`, height: `${c.rect.height}px` },
+      { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` },
+    ], { duration: 720, easing: 'cubic-bezier(.16,1,.3,1)', fill: 'forwards' });
+    requestAnimationFrame(() => view.classList.remove('is-carrying'));
+    await a.finished.catch(() => {});
+    hero.style.transition = 'none';
+    hero.classList.remove('is-held');
+    setTimeout(() => { hero.style.transition = ''; }, 400);
+  } else view.classList.remove('is-carrying');
+  el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }).finished.then(() => el.remove()).catch(() => el.remove());
+}
 async function navigate() {
   const route = parse();
   if (route.key === currentKey) return;
   if (busy) { queued = true; return; }
   busy = true;
   sound.shutter();
-  await iris(0, 1, 460);
+  if (carry && route.name === 'project') {
+    const c = carry; carry = null;
+    await carryNav(route, c);
+    view.focus({ preventScroll: true });
+    busy = false;
+    if (queued) { queued = false; navigate(); }
+    return;
+  }
+  carry = null;
+  await iris(0, 1, 300);
   try { swap(route); } catch (err) { console.error(err); }
   view.classList.add('is-entering');
-  setTimeout(() => view.classList.remove('is-entering'), 700);
-  await iris(1, 0, 620);
+  setTimeout(() => view.classList.remove('is-entering'), 520);
+  await iris(1, 0, 440);
   view.focus({ preventScroll: true });
   busy = false;
   if (queued) { queued = false; navigate(); }
@@ -296,48 +436,28 @@ async function navigate() {
 addEventListener('hashchange', navigate);
 
 // ---------- Arranque ----------
-// Carga: tu identidad pasando por la fotocopiadora mientras llega todo
+// Carga (ronda 13, js/intro.js): la cara de puntos se construye, se va a la izquierda, se
+// escribe el nombre, una rueda carga y el iris de los cambios de página abre la web.
+// Si ya se vio en esta sesión, corta.
 async function boot() {
-  const count = $('loader-count'), loader = $('loader'), shot = $('loader-shot'), dist = $('loader-dist'), ring = $('loader-ring');
-  // Anillo de enfoque con su escala de distancias
-  const marks = ['∞', '10', '5', '3', '2', '1.5', '1.2', '1', '.8', '.7'];
-  ring.insertAdjacentHTML('beforeend', Array.from({ length: 72 }, (_, i) => {
-    const big = i % 4 === 0, a = i * 5;
-    return `<g transform="rotate(${a} 100 100)"><path d="M100 ${big ? 4 : 6}v${big ? 9 : 5}"/>${big && i / 4 < marks.length ? `<text x="100" y="24" text-anchor="middle">${marks[i / 4]}</text>` : ''}</g>`;
-  }).join(''));
-  const shots = ['inverted', 'mask', 'disc', 'tribal', 'tunnel', 'detail'].map(n => `assets/id/${n}.webp`);
-  let shown = 0, target = 20, si = 0;
-  const flip = setInterval(() => { shot.src = shots[++si % shots.length]; }, 520);
-  const stopCount = ticker.add(dt => {
-    shown = lerp(shown, target, 1 - Math.exp(-3 * dt));
-    const p = shown / 100;
-    count.textContent = String(Math.round(shown)).padStart(3, '0');
-    dist.textContent = marks[Math.min(marks.length - 1, Math.floor(p * marks.length))];
-    loader.style.setProperty('--p', p.toFixed(3));
+  let seen = false;
+  try { seen = sessionStorage.getItem('dd-seen') === '1'; sessionStorage.setItem('dd-seen', '1'); } catch {}
+  // Con la fuente lista se mide bien el nombre (sin esperar más de lo justo)
+  await Promise.race([document.fonts.load("400 40px 'Syne Mono'").catch(() => {}), wait(seen ? 500 : 250)]);
+  // Sin cursor durante toda la carga (estropeaba la animación)
+  document.body.classList.add('is-intro');
+  await runIntro({
+    quick: seen,
+    mount() { swap(parse()); initFx($('fx')); },
+    open() {
+      document.body.classList.remove('is-loading');
+      document.body.classList.add('is-revealing');
+      sound.shutter?.();
+    },
   });
-  const fonts = document.fonts.load("400 20px 'Syne Mono'").catch(() => {});
-  setTimeout(() => { target = 55; }, 700);
-  await Promise.race([fonts, new Promise(r => setTimeout(r, 1500))]);
-  await wait(1500);
-  target = 100;
-  await wait(1100);
-  clearInterval(flip);
-  shot.src = shots[0];
-  swap(parse());
-  initFx($('fx'));
-  document.body.classList.remove('is-loading');
-  // La lente se abre desde el centro hasta ocupar la pantalla
-  const t0 = performance.now(), dur = reduced ? 10 : 1100;
-  const R1 = Math.hypot(innerWidth, innerHeight) / 2 + 40;
-  await new Promise(done => {
-    const stop = ticker.add(() => {
-      const p = Math.min(1, (performance.now() - t0) / dur), k = ease(p);
-      loader.style.setProperty('--hole', `${(k * R1).toFixed(1)}px`);
-      loader.style.setProperty('--open', k.toFixed(3));
-      if (p >= 1) { stop(); done(); }
-    });
-  });
-  stopCount();
-  loader.remove();
+  document.body.classList.remove('is-intro');
+  view.focus({ preventScroll: true });
+  await wait(700);
+  document.body.classList.remove('is-revealing');
 }
 boot();

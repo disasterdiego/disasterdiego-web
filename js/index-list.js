@@ -1,6 +1,7 @@
 // Índice de nombres: muestra siempre todo el material de la sección.
 // En desktop es una lista a la izquierda. En móvil es una pastilla arriba pensada
 // para el dedo: flechas para pasar, y al tocar el nombre se despliega la lista entera.
+import { tr } from './i18n.js';
 import { esc } from './lib.js';
 
 const pad = n => String(n).padStart(2, '0');
@@ -22,9 +23,9 @@ export function createIndex(root, items, { href, onEnter, onLeave, onPick } = {}
   // Móvil: ‹ 03/08 Nombre ▾ ›
   const pill = document.createElement('div');
   pill.className = 'side__pill';
-  pill.innerHTML = `<button type="button" class="side__arrow" data-step="-1" aria-label="Anterior">‹</button>
-    <button type="button" class="side__cur" aria-expanded="false" aria-label="Ver todos"><b></b><span></span><i aria-hidden="true">▾</i></button>
-    <button type="button" class="side__arrow" data-step="1" aria-label="Siguiente">›</button>`;
+  pill.innerHTML = `<button type="button" class="side__arrow" data-step="-1" aria-label="${tr('Anterior', 'Previous')}">‹</button>
+    <button type="button" class="side__cur" aria-expanded="false" aria-label="${tr('Ver todos', 'See all')}"><b></b><span></span><i aria-hidden="true">▾</i></button>
+    <button type="button" class="side__arrow" data-step="1" aria-label="${tr('Siguiente', 'Next')}">›</button>`;
   nav.prepend(pill);
   const curBtn = pill.querySelector('.side__cur');
   const setOpen = on => { nav.classList.toggle('is-open', on); curBtn.setAttribute('aria-expanded', on); };

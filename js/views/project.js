@@ -1,10 +1,17 @@
 // PROYECTO: página editorial con carga diferida de todo el vídeo.
 import { findProject, PROJECTS } from '../data.js';
 import { EMBEDS } from '../embeds.js';
-import { opt, esc, ticker, clamp } from '../lib.js';
+import { opt, esc, ticker, clamp, damp, reduced, isNarrow } from '../lib.js';
+import { pulse, createFlow } from '../flow.js';
+import { smoothScroll } from '../smooth.js';
+import { openContacts } from '../contacts.js';
 import { setBarSlot } from '../main.js';
 import { createScrollMap } from '../scrollmap.js';
+import { createBend } from '../bend.js';
+import { fxHide } from '../fx.js';
+import { tr, T, L } from '../i18n.js';
 
+const isCloudGif = u => u.includes('res.cloudinary.com') && u.includes('/image/upload/') && /\.gif$/i.test(u);
 const ytId = u => u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/)?.[1];
 const SOUND_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13 3 3-3 1.4 1.4-3 3 3 3L19 17.8l-3-3-3 3-1.4-1.4 3-3-3-3L13 9l3 3z"/></svg>';
 const SOUND_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.8-1-3.3-2.5-4v8c1.500-.7 2.500-2.200 2.500-4zM14 3.200v2.100c2.900.9 5 3.500 5 6.700s-2.100 5.800-5 6.700v2.100c4-.9 7-4.500 7-8.800s-3-7.900-7-8.800z"/></svg>';
@@ -14,22 +21,25 @@ function mediaHTML(m, ratio) {
   const r = m.ratio || ratio;
   const style = `${r ? `aspect-ratio:${r};` : ''}${m.width ? `--w:${m.width};` : ''}`;
   const cls = `m${m.width ? ' m--narrow' : ''}`;
-  const badge = m.label ? `<span class="m__badge">${esc(m.label)}</span>` : '';
+  const badge = m.label ? `<span class="m__badge">${esc(T(m.label))}</span>` : '';
   let inner;
   if (url.startsWith('EMBED:')) {
-    inner = `<iframe data-srcdoc="${url.slice(6)}" title="${esc(m.label || 'Interactivo')}" loading="lazy"></iframe>`;
+    inner = `<iframe data-srcdoc="${url.slice(6)}" title="${esc(T(m.label || 'Interactivo'))}" loading="lazy"></iframe>`;
   } else if (/youtu\.?be/.test(url)) {
     const id = ytId(url);
     if (m.loop) {
       inner = `<div class="m__yt" data-yt="${id}" data-start="${m.loop[0]}" data-end="${m.loop[1]}"></div><img class="m__poster" src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy">`;
     } else {
-      inner = `<button class="m__play" type="button" data-play="${id}" data-cursor-ui aria-label="Reproducir vídeo"><img src="https://i.ytimg.com/vi/${id}/maxresdefault.jpg" alt="" loading="lazy"><span>Play</span></button>`;
+      inner = `<button class="m__play" type="button" data-play="${id}" data-cursor-ui aria-label="${tr('Reproducir vídeo', 'Play video')}"><img src="https://i.ytimg.com/vi/${id}/maxresdefault.jpg" alt="" loading="lazy"><span>Play</span></button>`;
     }
-  } else if (url.endsWith('.mp4') || url.includes('/video/upload/')) {
+  } else if (url.endsWith('.mp4') || url.includes('/video/upload/') || isCloudGif(url)) {
+    // Los GIF de Cloudinary llegan como vídeo (mismo bucle, mucho más ligero): así se
+    // pueden pintar en WebGL y se estiran en las esquinas como el resto
+    const src = isCloudGif(url) ? url.replace('/upload/f_auto,q_auto/', '/upload/').replace(/\.gif$/i, '.mp4') : url;
     const cors = url.includes('res.cloudinary.com') ? ' crossorigin="anonymous"' : '';
-    inner = `<video data-src="${url}"${cors} muted loop playsinline preload="none"></video>${m.sound ? `<button class="m__sound" type="button" data-cursor-ui>${SOUND_OFF}<span>Sound off</span></button>` : ''}`;
+    inner = `<video data-src="${src}"${cors} muted loop playsinline preload="none"></video>${m.sound ? `<button class="m__sound" type="button" data-cursor-ui>${SOUND_OFF}<span>${tr('Sonido no', 'Sound off')}</span></button>` : ''}`;
   } else {
-    inner = `<img src="${opt(url, m.width ? 900 : 1800)}" alt="${esc(m.label || '')}" loading="lazy" decoding="async" onerror="this.closest('.m').classList.add('is-broken')">`;
+    inner = `<img src="${opt(url, m.width ? 900 : 1800)}" alt="${esc(T(m.label || ''))}" loading="lazy" decoding="async" onerror="this.closest('.m').classList.add('is-broken')">`;
   }
   return `<figure class="${cls}" style="${style}" data-reveal>${badge}${inner}</figure>`;
 }
@@ -38,9 +48,9 @@ function blockHTML(b) {
   switch (b.k) {
     case 'media': return mediaHTML(b);
     case 'grid': return `<div class="g" style="--cols:${b.cols}">${b.items.map(i => mediaHTML(i, b.ratio)).join('')}</div>`;
-    case 'heading': return `<h2 class="p__h display" data-reveal>${esc(b.text)}</h2>`;
-    case 'text': return `<div class="p__cols" data-reveal><p>${esc(b.a)}</p><p>${esc(b.b)}</p></div>`;
-    case 'print': return `<div class="print print--${b.side}">${mediaHTML(b.media)}<div class="print__t" data-reveal><h3 class="display">${esc(b.title)}</h3><p>${esc(b.body)}</p></div></div>`;
+    case 'heading': return `<h2 class="p__h display" data-reveal><span class="p__hw">${esc(T(b.text))}</span></h2>`;
+    case 'text': return `<div class="p__cols" data-reveal><p>${esc(T(b.a))}</p><p>${esc(T(b.b))}</p></div>`;
+    case 'print': return `<div class="print print--${b.side}">${mediaHTML(b.media)}<div class="print__t" data-reveal><h3 class="display">${esc(T(b.title))}</h3><p>${esc(T(b.body))}</p></div></div>`;
     default: return '';
   }
 }
@@ -50,41 +60,83 @@ export function mountProject(root, route) {
   const siblings = PROJECTS[p.world];
   const next = siblings[(siblings.indexOf(p) + 1) % siblings.length];
 
+  // Carrete (horizontal) es la vista por defecto en escritorio; Página sigue a un clic.
+  // En el móvil, siempre Página
+  let layout = isNarrow() ? 'pagina' : 'carrete';
+  try { if (sessionStorage.getItem('p-layout2') === 'pagina') layout = 'pagina'; } catch {}
   root.innerHTML = `
+    <div class="ptrack" id="ptrack">
     <article class="p">
       <header class="p__head">
         <p class="p__eyebrow"><span>${esc(p.cat)}</span><span>${esc(p.date)}</span></p>
         <div class="p__intro">
           <h1 class="p__title display">${p.headerTitle || esc(p.title)}</h1>
-          <p>${esc(p.desc1)}</p>
-          <p>${esc(p.desc2 || '')}</p>
+          <p>${esc(L(p, 'desc1'))}</p>
+          <p>${esc(L(p, 'desc2') || '')}</p>
           <div class="p__logo">${p.logo ? `<img src="${p.logo}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div>
         </div>
       </header>
       ${mediaHTML(p.hero)}
       ${p.info1 ? `
       <div class="p__info" data-reveal>
-        <p>${esc(p.info1)}</p>
-        <p>${esc(p.info2)}</p>
+        <p>${esc(L(p, 'info1'))}</p>
+        <p>${esc(L(p, 'info2'))}</p>
         <dl>
-          <div><dt>Role</dt><dd>${esc(p.role)}</dd></div>
-          <div><dt>Date</dt><dd>${esc(p.date)}</dd></div>
-          <div><dt>Client</dt><dd>${esc(p.client)}</dd></div>
+          <div><dt>${tr('Rol', 'Role')}</dt><dd>${esc(p.role)}</dd></div>
+          <div><dt>${tr('Fecha', 'Date')}</dt><dd>${esc(p.date)}</dd></div>
+          <div><dt>${tr('Cliente', 'Client')}</dt><dd>${esc(p.client)}</dd></div>
         </dl>
       </div>` : ''}
       ${p.blocks.map(blockHTML).join('')}
-      ${p.foot1 ? `<div class="p__cols p__foot" data-reveal><p>${esc(p.foot1)}</p><p>${esc(p.foot2)}</p></div>` : ''}
+      ${p.foot1 ? `<div class="p__cols p__foot" data-reveal><p>${esc(L(p, 'foot1'))}</p><p>${esc(L(p, 'foot2'))}</p></div>` : ''}
     </article>
     <a class="next" id="next" href="#/p/${next.id}" data-cursor-ui>
       <div class="next__in">
-        <span class="next__k">Next project — keep scrolling</span>
+        <span class="next__k">${tr('Siguiente proyecto — sigue', 'Next project — keep scrolling')}</span>
         <span class="next__t display" style="--len:${Math.max(...next.title.split(' ').map(w => w.length))}">${esc(next.title)}</span>
         <span class="next__bar"><i id="next-bar"></i></span>
       </div>
-    </a>`;
+    </a>
+    </div>
+    <div class="reelbar" aria-hidden="true"><span id="reel-n">01</span><i><b id="reel-b"></b></i><span id="reel-t"></span></div>`;
 
+  // Ronda 15: cada titular lleva su texto debajo (el bloque de texto que le sigue o, si no
+  // hay, una línea breve con los datos del proyecto), así no queda un hueco hasta la foto
+  root.querySelectorAll('.p__h').forEach(h => {
+    const g = document.createElement('div');
+    g.className = 'p__hg';
+    h.before(g); g.append(h);
+    const nx = g.nextElementSibling;
+    if (nx?.classList.contains('p__cols')) { g.append(nx); g.classList.add('has-text'); }
+    else g.insertAdjacentHTML('beforeend', `<p class="p__hs" data-reveal>${esc([p.cat, p.client, p.date].filter(Boolean).join(' · '))}</p>`);
+  });
   const timers = [];
   const players = [];
+
+  // Cabecera: la portada hace de póster hasta que el vídeo arranca (nunca una caja negra)
+  const hero = root.querySelector('.p > .m');
+  const hv = hero?.querySelector('video');
+  if (hv && p.cover) {
+    hero.classList.add('has-poster');
+    hero.insertAdjacentHTML('afterbegin', `<img class="m__poster2" src="${opt(p.cover, 1600)}" alt="">`);
+    hv.addEventListener('playing', () => hero.classList.add('is-playing'), { once: true });
+  }
+  // Velo: cada medio aparece cuando de verdad ha cargado. Y siempre con su encuadre
+  // original: la caja toma la proporción real de la pieza (nada se recorta)
+  root.querySelectorAll('.m').forEach(m => {
+    const el = m.querySelector(':scope > img:not(.m__poster2), :scope > video');
+    if (!el) { m.classList.add('is-loaded'); return; }
+    const ok = () => {
+      m.classList.add('is-loaded');
+      const r = el.tagName === 'IMG' ? el.naturalWidth / el.naturalHeight : el.videoWidth / el.videoHeight;
+      if (!r || !isFinite(r)) return;
+      const a = (m.style.aspectRatio || '').split('/').map(Number), cur = a[0] ? a[0] / (a[1] || 1) : 0;
+      if (!cur || Math.abs(cur - r) / r > .01) { m.style.aspectRatio = String(r.toFixed(4)); m.style.setProperty('--ar', r.toFixed(4)); measure?.(); }
+    };
+    if (el.tagName === 'IMG') { if (el.complete && el.naturalWidth) ok(); else el.addEventListener('load', ok, { once: true }); }
+    else { if (el.readyState >= 1) ok(); else el.addEventListener('loadedmetadata', ok, { once: true }); }
+  });
+  let lastY = 0, sv = 0;
 
   // Entrada de medios y arranque perezoso
   const io = new IntersectionObserver(es => es.forEach(e => {
@@ -112,7 +164,7 @@ export function mountProject(root, route) {
     if (s) {
       const v = s.parentElement.querySelector('video');
       v.muted = !v.muted;
-      s.innerHTML = v.muted ? `${SOUND_OFF}<span>Sound off</span>` : `${SOUND_ON}<span>Sound on</span>`;
+      s.innerHTML = v.muted ? `${SOUND_OFF}<span>${tr('Sonido no', 'Sound off')}</span>` : `${SOUND_ON}<span>${tr('Sonido sí', 'Sound on')}</span>`;
       v.play().catch(() => {});
       return;
     }
@@ -125,14 +177,98 @@ export function mountProject(root, route) {
   root.addEventListener('click', onClick);
 
   // Progreso y salto al siguiente proyecto
-  setBarSlot(`<a class="bar__back" href="#/${p.world}" data-cursor-ui>× Close</a>`);
+  const slot = setBarSlot(`<a class="bar__back" href="#/${p.world}" data-cursor-ui>× ${tr('Cerrar', 'Close')}</a>
+    <div class="switch switch--p" role="group" aria-label="${tr('Vista del proyecto', 'Project view')}">
+      <button type="button" data-layout="carrete" data-cursor-ui>${tr('Carrete', 'Reel')}</button>
+      <button type="button" data-layout="pagina" data-cursor-ui>${tr('Página', 'Page')}</button>
+    </div>`);
+  const track = root.querySelector('#ptrack'), art = root.querySelector('.p');
+  const reelN = root.querySelector('#reel-n'), reelB = root.querySelector('#reel-b'), reelT = root.querySelector('#reel-t');
+  const medias = [...root.querySelectorAll('.m')];
+  reelT.textContent = String(medias.length).padStart(2, '0');
+  // Proporción de cada medio como número: en Carrete el ancho sale del alto común
+  medias.forEach(m => { const a = (m.style.aspectRatio || '').split('/').map(Number); m.style.setProperty('--ar', a[0] ? (a[0] / (a[1] || 1)).toFixed(4) : (m.classList.contains('m--narrow') ? .5625 : 1.7778)); });
+  const smooth = smoothScroll(root);
+  // Fotos y vídeos en WebGL: al moverse, se estiran hacia las esquinas; el texto, quieto
+  const bend = createBend(root, { boxes: medias });
+  // CARRETE: el mismo proyecto en horizontal, con el motor de la Cinta
+  let over = 0, reelMax = 0;
+  let flow = null;
+  const makeFlow = () => createFlow(root, {
+    axis: 'x', stiffness: 5.5, step: 620, min: 0, max: 0,
+    onOver: d => { if (d > 0) over = Math.min(700, over + d); },
+    onTap: e => {
+      // Ronda 14: tocar ya no centra la pieza (daba saltos de una parte a otra)
+    },
+  });
+  const blocks = [...art.children];
+  var measure = () => { reelMax = Math.max(0, track.scrollWidth - root.clientWidth); flow?.setBounds(0, reelMax); bend?.measure(); };
+  const setLayout = (l, keep) => {
+    // Al cambiar de vista se conserva la pieza que tenías delante
+    let anchor = null;
+    if (keep) { const c = root.clientWidth / 2, ch = root.clientHeight / 2; anchor = medias.map(m => { const r = m.getBoundingClientRect(); return { m, d: layout === 'carrete' ? Math.abs(r.left + r.width / 2 - c) : Math.abs(r.top + r.height / 2 - ch) }; }).sort((a, b) => a.d - b.d)[0]?.m; }
+    layout = l;
+    try { sessionStorage.setItem('p-layout2', l); } catch {}
+    root.dataset.layout = l;
+    slot.querySelectorAll('[data-layout]').forEach(b => { b.classList.toggle('is-active', b.dataset.layout === l); b.setAttribute('aria-pressed', b.dataset.layout === l); });
+    track.style.transform = ''; art.style.transform = '';
+    blocks.forEach(b => { b.style.transform = ''; });
+    // El motor horizontal solo existe en Carrete: en Página manda el scroll nativo
+    flow?.destroy(); flow = l === 'carrete' ? makeFlow() : null;
+    root.scrollTop = 0; over = 0;
+    measure();
+    if (anchor) goTo(anchor, true);
+  };
+  // Lleva una pieza al centro, en la vista que toque
+  const goTo = (m, now) => {
+    if (layout === 'carrete') { const x = m.getBoundingClientRect().left - track.getBoundingClientRect().left; flow.to(clamp(x + m.offsetWidth / 2 - root.clientWidth / 2, 0, reelMax), now); }
+    else { const y = m.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop - (root.clientHeight - m.offsetHeight) / 2; if (now || !smooth.to) root.scrollTop = Math.max(0, y); else smooth.to(y); }
+  };
+  slot.querySelectorAll('[data-layout]').forEach(b => b.addEventListener('click', () => { if (b.dataset.layout !== layout) setLayout(b.dataset.layout, true); }));
+  const sheet = () => openContacts({ title: p.title, medias, current: nearest(), onPick: m => goTo(m) });
+  const nearest = () => { const c = root.clientWidth / 2, ch = root.clientHeight / 2; let best = 0, bd = 1e9; medias.forEach((m, i) => { const r = m.getBoundingClientRect(), d = layout === 'carrete' ? Math.abs(r.left + r.width / 2 - c) : Math.abs(r.top + r.height / 2 - ch); if (d < bd) { bd = d; best = i; } }); return best; };
+  // Ronda 14: sin botón de Contactos (la hoja se puede abrir aún con la tecla C)
+  const onKey = e => { if (e.target.closest?.('input,textarea') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'c' || e.key === 'C') sheet(); };
+  addEventListener('keydown', onKey);
+  const onResize = () => { if (isNarrow() && layout === 'carrete') setLayout('pagina'); else measure(); };
+  addEventListener('resize', onResize, { passive: true });
+  const ro = new ResizeObserver(measure); ro.observe(track);
   const map = createScrollMap(root, [...root.querySelectorAll('.p > *:not(.p__head), .next')]);
   const nextEl = root.querySelector('#next');
   const nextBar = root.querySelector('#next-bar');
   let held = 0, armed = false, gone = false;
-  const stop = ticker.add(() => {
+  let lastN = -1, lastOver = 0;
+  const stop = ticker.add(dt => {
+    const vw = root.clientWidth, vh = root.clientHeight;
+    if (layout === 'carrete' && flow) {
+      // --- Carrete: la tira avanza con el motor común; la velocidad la comba un poco ---
+      const v = flow.update(dt), x = flow.pos;
+      sv = v;
+      track.style.transform = `translate3d(${(-x).toFixed(2)}px,0,0)`;
+      // Con la velocidad, las fotos se estiran hacia las esquinas
+      bend.update(v, 'x', dt);
+      if (Math.abs(v) > .08) fxHide();
+      const pr = reelMax > 0 ? clamp(x / reelMax, 0, 1) : 0;
+      reelB.style.transform = `scaleX(${pr.toFixed(4)})`;
+      const n = nearest();
+      if (n !== lastN) { lastN = n; reelN.textContent = String(n + 1).padStart(2, '0'); }
+      // Al final, seguir empujando llena la barra y pasa al siguiente proyecto
+      if (over === lastOver) over = Math.max(0, over - dt * 520);
+      lastOver = over;
+      nextBar.style.transform = `scaleX(${(over / 620).toFixed(3)})`;
+      nextEl.classList.toggle('is-near', pr > .9);
+      if (over >= 620 && !gone) { gone = true; location.hash = nextEl.getAttribute('href'); }
+      return;
+    }
     const max = root.scrollHeight - root.clientHeight;
     const y = root.scrollTop;
+    // Velocidad del scroll: publica el latido y mueve las imágenes dentro de sus marcos
+    const raw = (y - lastY) / Math.max(dt, .001); lastY = y;
+    sv = damp(sv, clamp(raw / 2400, -1.4, 1.4), 10, dt);
+    pulse.v = sv; pulse.raw = raw;
+    // Con la velocidad, las fotos se estiran hacia las esquinas
+    bend.update(sv, 'y', dt);
+    if (Math.abs(sv) > .08) fxHide();
     map.update();
     const start = nextEl.offsetTop - root.clientHeight;
     const q = clamp((y - start) / (nextEl.offsetHeight - root.clientHeight * .0 - 1), 0, 1);
@@ -145,9 +281,17 @@ export function mountProject(root, route) {
       if (performance.now() - held > 350) { gone = true; location.hash = nextEl.getAttribute('href'); }
     } else held = 0;
   });
+  setLayout(layout);
+  // Desde el Lab se puede pedir que el proyecto abra ya la hoja de contactos
+  let sheetT = 0;
+  try { if (sessionStorage.getItem('p-sheet')) { sessionStorage.removeItem('p-sheet'); sheetT = setTimeout(sheet, 1100); } } catch {}
 
   return () => {
     stop();
+    clearTimeout(sheetT);
+    flow?.destroy(); smooth.destroy?.(); ro.disconnect(); bend.destroy();
+    removeEventListener('keydown', onKey); removeEventListener('resize', onResize);
+    pulse.v = 0; pulse.raw = 0;
     map.destroy();
     io.disconnect();
     timers.forEach(clearInterval);
