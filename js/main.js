@@ -50,7 +50,7 @@ $('nav-links').innerHTML = WORLDS.map((w, i) => `
   </a>`).join('');
 
 // Móvil: el menú se despliega abajo, cerca del dedo, y las secciones de arriba se van
-const THUMB = { advertising: PROJECTS.advertising[0].cover, design: DESIGN[0].slides[0], content: PROJECTS.advertising[2].cover, about: 'assets/home/top.webp' };
+const THUMB = { advertising: PROJECTS.advertising[0].cover, design: DESIGN[0].slides[0].replace(/\.mp4$/i, '.jpg'), content: PROJECTS.advertising[2].cover, about: 'assets/home/top.webp' };
 const navPanel = $('nav-panel'), menuBtn = $('menu-toggle');
 navPanel.innerHTML = WORLDS.map((w, i) => `
   <a class="nav__row" href="#/${w.id}" data-world="${w.id}" style="--i:${i}">

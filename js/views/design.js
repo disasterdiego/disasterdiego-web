@@ -151,18 +151,25 @@ function mountArco(host, index, col) {
   addEventListener('resize', size);
 
   // Gestos: horizontal = proyectos; vertical = fotos del post centrado
-  let axis = null;
+  let axis = null, dragging = false, lastT = 0, vy = 0, vx = 0;
   // Ronda 14: invertido. Vertical = proyectos; horizontal = las fotos del proyecto
   const step = () => ar.clientHeight * (isNarrow() ? .32 : .3);
   const offDrag = bindDrag(ar, {
-    onStart: () => { axis = null; },
+    onStart: () => { axis = null; dragging = true; vy = vx = 0; lastT = performance.now(); },
     onMove: (dx, dy, e, tx, ty) => {
       if (!axis) axis = Math.abs(tx) > Math.abs(ty) ? 'x' : 'y';
       used();
-      if (axis === 'y') tp -= dy / step();
-      else if (cur >= 0) ps[cur].tv -= dx / (ar.clientWidth * .16);
+      // Ronda 18: se guarda la velocidad del dedo para soltar con inercia (antes paraba en seco)
+      const now = performance.now(), ms = Math.max(now - lastT, 8); lastT = now;
+      if (axis === 'y') { const d = -dy / step(); tp += d; vy = vy * .5 + (d / ms) * 1000 * .5; }
+      else if (cur >= 0) { const d = -dx / (ar.clientWidth * .16); ps[cur].tv += d; vx = vx * .5 + (d / ms) * 1000 * .5; }
     },
-    onEnd: () => { tp = Math.round(tp); if (cur >= 0) ps[cur].tv = Math.round(ps[cur].tv); },
+    onEnd: () => {
+      dragging = false;
+      if (performance.now() - lastT > 110) vy = vx = 0;
+      tp = Math.round(tp + clamp(vy * .16, -3, 3));
+      if (cur >= 0) ps[cur].tv = Math.round(ps[cur].tv + clamp(vx * .12, -2, 2));
+    },
     onTap: e => {
       const s = document.elementsFromPoint(e.clientX, e.clientY).map(q => q.closest?.('.ar__s')).find(q => q && ar.contains(q) && +q.style.opacity > .3) || e.target.closest('.ar__s');
       if (!s) return;
@@ -199,7 +206,7 @@ function mountArco(host, index, col) {
   let lastK = -1;
   const stop = ticker.add(dt => {
     const p0 = p, v0 = cur >= 0 ? ps[cur].v : 0;
-    p = damp(p, tp, 6, dt);
+    p = damp(p, tp, dragging ? 11 : 4.5, dt);
     mx = damp(mx, finePointer ? tmx : 0, 4, dt); my = damp(my, finePointer ? tmy : 0, 4, dt);
     const a = mod(Math.round(p), N);
     if (a !== cur) setCur(a);
@@ -233,7 +240,7 @@ function mountArco(host, index, col) {
       const want = o.i === cur && settle > .1 ? 1 : 0;
       o.open = damp(o.open, want, want ? 7 : 12, dt);
       if (!want) o.tv = Math.round(o.tv);
-      o.v = damp(o.v, o.tv, 9, dt);
+      o.v = damp(o.v, o.tv, dragging ? 12 : 7, dt);
       const n = o.ss.length;
       o.ss.forEach((s, k) => {
         const dk = wrap(k - o.v, n), adk = Math.abs(dk);
