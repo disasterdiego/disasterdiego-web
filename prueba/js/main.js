@@ -5,7 +5,6 @@ import { runIntro } from './intro.js';
 import { runIntroNueva } from './intro2.js'; // Prueba v3 · ronda 3
 import { mountHead3 } from './head3.js'; // Prueba v3
 import { mountTestbar } from './testbar.js'; // Prueba v3
-import './underline.js'; // Prueba v3 · ronda 3
 import { initScan } from './scan.js';
 import { sound } from './sound.js';
 import { onCursorChange, glassMap } from './cursor-mode.js';

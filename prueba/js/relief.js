@@ -16,7 +16,7 @@ const IR = 1600 / 1039;
 // Las nuevas: ojos al 50,8 %; de ojos a barbilla, 24,6 %
 const PUB = { ir: 16 / 9, eyes: .457, face: .242 }, OWN = { eyes: .508, face: .246 };
 
-const FLUID = { sim: 128, dye: 560, vorticity: 1.2, velLife: .22, dyeLife: 2.6, pressure: .8, iters: 12, tension: .5, viscosity: .55 };
+const FLUID = { sim: 128, dye: 560, vorticity: 1.2, velLife: .22, dyeLife: 1.3, pressure: .8, iters: 12, tension: .5, viscosity: .55 };
 
 let cached = null;
 const load = src => new Promise((res, rej) => { const im = new Image(); im.decoding = 'async'; im.onload = () => im.decode().then(() => res(im), () => res(im)); im.onerror = rej; im.src = src; });
@@ -116,7 +116,7 @@ export function mountRelief(host) {
   let liquid = null;
   const makeLiquid = () => {
     // Prueba v3: en el móvil, el dedo revela poco y se cierra antes (antes se borraba media cara de un toque)
-    try { liquid = createLiquid(gl, isNarrow() ? { ...FLUID, dyeLife: 1.5, velLife: .14, vorticity: .6 } : FLUID); } catch { liquid = null; }
+    try { liquid = createLiquid(gl, isNarrow() ? { ...FLUID, dyeLife: .75, velLife: .14, vorticity: .6 } : FLUID); } catch { liquid = null; }
     liquid?.resize(W, H);
     if (liquid && !liquid.ok) { liquid.destroy(); liquid = null; }
   };

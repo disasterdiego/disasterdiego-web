@@ -1,5 +1,5 @@
 // DESIGN · Túnel: las fotos de los posts, sueltas y rectas, flotando alrededor de un túnel
-// infinito. Unas 20 a la vez. Rueda o pellizco = avanzar / retroceder; el ratón orienta la
+// infinito (ronda 5: sin las ruedas de lente a los lados). Unas 20 a la vez. Rueda o pellizco = avanzar / retroceder; el ratón orienta la
 // cámara y las fotos que tiene cerca se le acercan un poco. Lo que cae en las esquinas se
 // estira hacia fuera, más al avanzar rápido (como en el resto de la web).
 // Tocar una foto abre su post.
@@ -22,8 +22,6 @@ export function mountTunnel(host, { open, index }) {
   host.insertAdjacentHTML('beforeend', `<div class="tn" id="tn" data-gesture="z">
     <div class="tn__cam"><div class="tn__space">${items.map((it, j) => `<button type="button" class="tn__i" data-j="${j}"><img src="${thumb(it.src, 520)}" data-k="${it.k}" alt="" draggable="false" onerror="this.parentNode.classList.add('is-broken')"></button>`).join('')}</div></div>
     <p class="tn__name" id="tn-name"></p>
-    <div class="tn__lens" id="tn-lens" aria-hidden="true">${[0, 1].map(() => `<svg viewBox="0 0 1000 1000"><circle class="tn__ring" cx="500" cy="500" r="492"/><g class="tn__ticks">${Array.from({ length: 120 }, (_, t) => `<line x1="500" y1="${t % 5 ? 14 : 8}" x2="500" y2="${t % 5 ? 30 : 46}" transform="rotate(${t * 3} 500 500)"/>`).join('')}</g><circle class="tn__iris" cx="500" cy="500" r="440"/></svg>`).join('')}<span class="tn__read is-l"></span><span class="tn__read is-r"></span></div>
-    <button type="button" class="tn__toggle" id="tn-toggle" data-cursor-ui aria-pressed="true">◎ ${tr('Lente', 'Lens')}</button>
     <div class="dguide dguide--tn" aria-hidden="true"><span class="dguide__g is-z"><i><b></b></i><small>${isNarrow() ? tr('Desliza para avanzar', 'Swipe to move in') : tr('Rueda o pellizca para avanzar', 'Scroll or pinch to move in')}</small></span><span class="dguide__g is-t"><i><b></b></i><small>${tr('Toca una foto', 'Tap a photo')}</small></span></div>
   </div>`);
   const tn = host.querySelector('#tn'), name = host.querySelector('#tn-name');
@@ -49,14 +47,6 @@ export function mountTunnel(host, { open, index }) {
   });
   let z = -GAP * .4, tz = z, ox = 0, oy = 0, tox = 0, toy = 0, mx = 0, my = 0, tmx = 0, tmy = 0, hover = -1, zv = 0, cx = -1e4, cy = -1e4;
   const used = () => tn.classList.add('is-used');
-  // Micrográficos de lente a los lados: giran con la profundidad; se pueden quitar
-  const lens = tn.querySelector('#tn-lens'), toggle = tn.querySelector('#tn-toggle');
-  const ticks = [...lens.querySelectorAll('.tn__ticks')], iris = [...lens.querySelectorAll('.tn__iris')], txt = [...lens.querySelectorAll('.tn__read')];
-  let lensOn = true;
-  try { lensOn = localStorage.getItem('dd-tn-lens') !== '0'; } catch {}
-  const setLensOn = on => { lensOn = on; lens.hidden = !on; toggle.setAttribute('aria-pressed', on); toggle.classList.toggle('is-off', !on); try { localStorage.setItem('dd-tn-lens', on ? '1' : '0'); } catch {} };
-  setLensOn(lensOn);
-  toggle.addEventListener('click', () => setLensOn(!lensOn));
   // Ir a un proyecto desde el índice: la cámara vuela hasta su portada
   const go = i => { const d = mod(i * GAP - tz, LEN); tz += d > LEN / 2 ? d - LEN : d; tz -= GAP * 2.2; };
 
@@ -160,12 +150,6 @@ export function mountTunnel(host, { open, index }) {
     // El nombre del proyecto más cercano, discreto, abajo en el centro
     const show = hover >= 0 ? hover : best;
     if (show !== near) { near = show; name.textContent = show >= 0 ? label(show) : ''; if (show >= 0) index?.setActive(items[show].i); }
-    if (lensOn) {
-      const v = Math.min(Math.abs(tz - z) / 900, 1);
-      ticks.forEach((t, q) => t.setAttribute('transform', `rotate(${((q ? -z : z) * .02).toFixed(2)} 500 500)`));
-      iris.forEach(c => c.setAttribute('r', (440 - v * 60).toFixed(1)));
-      txt.forEach((t, q) => { t.textContent = q ? `${pad(mod(Math.round(z / GAP), n) + 1)}/${n}` : `F/${(1.4 + v * 6).toFixed(1)}`; });
-    }
   });
 
   return { go, off: () => {

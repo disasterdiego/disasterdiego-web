@@ -6,7 +6,7 @@ import { opt, loadImage, texture, esc } from '../../lib.js';
 import { pad, posterOf } from './kit.js';
 
 const isVid = u => /\.mp4($|\?)/i.test(u || '');
-const img = (u, w) => (isVid(u) ? posterOf(u, w) : /^(\.\./)?assets/.test(u) ? u : opt(u, w));
+const img = (u, w) => (isVid(u) ? posterOf(u, w) : /^(\.\.\/)?assets/.test(u) ? u : opt(u, w));
 export const POSTS = DESIGN.map((d, i) => ({ i, n: pad(i + 1), title: d.title, tag: d.tag || '', desc: d.desc || '',
   slides: d.slides.map((u, k) => ({ url: u, video: isVid(u), src: img(u, 1000), thumb: img(u, 440), k })) }));
 POSTS.forEach(p => p.slides.forEach(s => { s.post = p; }));

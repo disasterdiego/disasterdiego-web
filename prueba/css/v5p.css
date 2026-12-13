@@ -240,10 +240,6 @@ body.layer-open .nav__slot { display: none; }
 /* En la home del móvil la celda de la «D» ya no se invierte: marca activa como el resto de pestañas */
 @media (max-width: 819px) { body[data-route='home'] .nav__brand { background: var(--pill); color: var(--ink); box-shadow: inset 0 0 0 1px var(--pill-edge); } }
 
-/* ---------- 14 · Marcador azul detrás de la palabra (js/underline.js, ::highlight) ---------- */
-::highlight(dd-mark) { background-color: #2348ff; color: #fff; }
-.is-night ::highlight(dd-mark) { background-color: #3d63ff; color: #fff; }
-
 /* ---------- 15 · Intro (ronda 3): la original, rápida; nombre a la izquierda, logo, barra a la derecha ---------- */
 .ld--n .ld__line { display: none; }
 .ld--n .ld__type { gap: 0; }
@@ -286,23 +282,6 @@ body.layer-open .nav__slot { display: none; }
   .layer__list { top: 38px; left: 50%; min-width: 0; width: min(300px, calc(100% - 24px)); transform: translate(-50%, -6px) scale(.98); transform-origin: 50% 0; }
   .is-picking .layer__list { transform: translate(-50%, 0); }
   .layer__view .p { padding-top: 50px; }
-  body[data-route='project'] .nav__x { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin-left: 2px; border: 0; border-radius: 7px; background: var(--ink); color: var(--paper); cursor: pointer; }
-  .nav__x i { position: absolute; left: 14px; right: 14px; top: 50%; height: 1.6px; margin-top: -.8px; background: currentColor; transform: rotate(45deg); }
-  .nav__x i + i { transform: rotate(-45deg); }
-  .nav__x:active { transform: scale(.92); }
-}
-
-/* ---------- 17 · Ronda 4: todo el HUD con el redondeo de la lista de Advertising (7 px) ----------
-   Se compara en el panel «P» (Esquinas: 7 px / Pastilla). Por dentro, 5 px para que el hueco
-   entre la pastilla y su botón activo sea igual por todos lados. La «D» sigue redonda (es el logo). */
-html.r7 { --hudr: 7px; --hudr-in: 5px; }
-html.r7 :is(.nav__links, .switch, .social, .dzbtn, .langb, .night, .dguide, .hud, .tbar__pill, .tbar__box, .layer__pick, .layer__lay, .layer__k, .layer__x, .layer__list, .home__world, .lb__top, .lb__btn, .peek, .pm__more, .next__in) { border-radius: var(--hudr) !important; }
-html.r7 .nav__links::before { border-radius: var(--hudr) !important; }
-html.r7 :is(.nav__link, .lq, .switch button, .langb i, .langb span, .layer__lay button, .layer__list a, .tbar button:not(.tbar__pill), .nav__brand, .nav__toggle, .social a) { border-radius: var(--hudr-in) !important; }
-@media (max-width: 819px) {
-  html.r7 .nav::before { border-radius: var(--hudr) !important; }
-  html.r7 :is(.nav__panel, .nav__panel a) { border-radius: var(--hudr) !important; }
-  html.r7 .nav__x { border-radius: var(--hudr-in); }
 }
 
 /* ---------- 18 · Ronda 4 · Row en el móvil: la lista de nombres de escritorio ---------- */
@@ -311,4 +290,32 @@ html.r7 :is(.nav__link, .lq, .switch button, .langb i, .langb span, .layer__lay 
 .rw.is-touch .rw__i:not(.is-on) .rw__n { opacity: .4; }
 @media (max-width: 819px) {
   .rw__pv { width: min(56vw, 230px); border-radius: 7px; z-index: 46; }
+}
+
+/* ---------- 19 · Ronda 5 ---------- */
+/* Escritorio: la ventana del proyecto casi a sangre (como en el móvil), sin trazo; el HUD de la web
+   queda dentro, flotando encima de la hoja, y los controles de la capa justo debajo */
+@media (min-width: 820px) {
+  .layer__win { left: 12px; right: 12px; top: 12px; bottom: 0; width: auto; margin: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -12px 50px rgb(0 0 0 / .13); }
+  .layer__top { top: 66px; left: calc(var(--gut) - 12px); right: calc(var(--gut) - 12px); }
+  .layer__list { top: 42px; }
+  .layer__view .p { padding-top: 112px; }
+  /* El HUD de abajo (reloj, Disaster, idioma, noche) también flota dentro de la hoja */
+  body.layer-open :is(.hud, .dzbtn, .langb, .night) { z-index: 121; }
+}
+/* Móvil: las pestañas de arriba y la lista del menú, solo con las palabras (sin 01, 02…) */
+@media (max-width: 819px) {
+  .nav__link .nav__n { display: none; }
+  .nav__row > .nav__n:first-child { display: none; }
+  .nav__row { grid-template-columns: 44px 1fr auto; }
+  /* En el móvil no hay tecla Esc: fuera esa etiqueta de la hoja */
+  .layer__k { display: none; }
+  /* La X se anexa al menú de abajo: la pastilla se alarga y la X nace dentro (morphing) */
+  .nav__x { position: relative; display: grid; place-items: center; flex: none; width: 0; height: 44px; margin-left: 0; padding: 0; overflow: hidden; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper); cursor: pointer; opacity: 0; transform: scale(.4); pointer-events: none;
+    transition: width .55s var(--expo), margin .55s var(--expo), opacity .3s, transform .55s var(--expo), border-radius .55s var(--expo); }
+  body[data-route='project'] .nav__x { width: 44px; margin-left: 4px; opacity: 1; transform: none; pointer-events: auto; transition: width .6s var(--expo), margin .6s var(--expo), opacity .35s .12s, transform .6s var(--expo) .05s; }
+  .nav__x i { position: absolute; left: 50%; top: 50%; width: 16px; height: 1.6px; margin: -.8px 0 0 -8px; background: currentColor; transform: rotate(0deg) scaleX(.2); transition: transform .5s var(--expo); }
+  body[data-route='project'] .nav__x i { transform: rotate(45deg); transition: transform .7s var(--expo) .15s; }
+  body[data-route='project'] .nav__x i + i { transform: rotate(-45deg); }
+  .nav__x:active { scale: .92; }
 }
