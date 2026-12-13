@@ -36,7 +36,8 @@ function loading() {
   return st;
 }
 
-export function runIntro({ quick = false, mount = () => {}, open = () => {} } = {}) {
+// speed: 1 = el ritmo original; >1, más rápido (todo: puntos, nombre, rueda y apertura)
+export function runIntro({ quick = false, speed = 1, mount = () => {}, open = () => {} } = {}) {
   const loader = document.getElementById('loader');
   const cv = document.getElementById('loader-dots');
   const box = document.getElementById('loader-type');
@@ -46,6 +47,8 @@ export function runIntro({ quick = false, mount = () => {}, open = () => {} } = 
   const pcEl = document.getElementById('loader-pc');
   const lblEl = document.getElementById('loader-lbl');
   const ctx = cv.getContext('2d');
+  // Las transiciones CSS de las letras van al mismo ritmo
+  if (speed !== 1) loader.style.setProperty('--ld-k', (1 / speed).toFixed(3));
   const real = loading();
   nameEl.innerHTML = [...'disasterdiego'].map(ch => `<span class="ld__ch">${esc(ch)}</span>`).join('');
   const letters = [...nameEl.children];
@@ -106,7 +109,8 @@ export function runIntro({ quick = false, mount = () => {}, open = () => {} } = 
   const t0 = performance.now();
   return new Promise(done => {
     const stop = ticker.add(dt => {
-      const t = (performance.now() - t0) / 1000;
+      const t = (performance.now() - t0) / 1000 * speed;
+      dt *= speed;
       // Cara: empieza en el centro, más grande, y se va a su sitio
       const pm = T.moveDur ? inOut(clamp01((t - T.move) / T.moveDur)) : 1;
       const cx = W / 2 + (L.fx - W / 2) * pm, cy = H / 2 + (L.fy - H / 2) * pm;
@@ -194,7 +198,7 @@ export function runIntro({ quick = false, mount = () => {}, open = () => {} } = 
         meter.style.opacity = (wIn * (1 - clamp01(op * 3))).toFixed(3);
         meter.style.transform = `translate3d(${wx.toFixed(1)}px,${wy.toFixed(1)}px,0)`;
         pcEl.textContent = String(Math.round(shown * 100)).padStart(3, '0');
-        const left = Math.max(0, (1 - timeP) * (T.pTo - T.pFrom));
+        const left = Math.max(0, (1 - timeP) * (T.pTo - T.pFrom)) / speed;
         lblEl.textContent = shown >= 1 ? tr('Listo', 'Ready') : `${LOADING} · ${left.toFixed(1).replace('.', tr(',', '.'))} s`;
       }
       ctx.globalAlpha = 1;

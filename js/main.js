@@ -597,14 +597,15 @@ async function boot() {
   await Promise.race([document.fonts.load("400 40px 'Syne Mono'").catch(() => {}), wait(seen ? 500 : 250)]);
   // Sin cursor durante toda la carga (estropeaba la animación)
   document.body.classList.add('is-intro');
-  // v3 · ronda 3: la original rehecha y más rápida (?intro=nueva, por defecto) y la de antes
-  // (?intro=original) para comparar. Si eliges una en el panel, se ve entera siempre.
+  // 14/12/2026: vuelve la intro original (la de antes de la v3), un 35 % más rápida: dura el 65 %.
+  // ?intro=nueva enseña la rehecha de la ronda 3.
   const INTROS = { nueva: runIntroNueva, original: runIntro };
   const iq = QS3.get('intro');
-  const which = INTROS[iq] ? iq : 'nueva';
+  const which = INTROS[iq] ? iq : 'original';
   const t0 = performance.now();
   await INTROS[which]({
     quick: iq === 'quick' || (seen && !INTROS[iq]),
+    speed: 1 / .65,
     model: 'cara',
     target: () => document.querySelector('#view .bxf')?.getBoundingClientRect(),
     ready: () => !document.querySelector('#view .rl') || document.querySelector('#view .rl.is-ready') || performance.now() - t0 > 9000,

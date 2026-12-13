@@ -20,11 +20,11 @@
 .ld__type { position: absolute; left: 0; top: 0; display: grid; gap: 8px; justify-items: center; text-align: center; will-change: transform; }
 .ld__name { font: 400 clamp(20px, 1.7vw, 28px) / 1 var(--mono); letter-spacing: -.03em; white-space: nowrap; }
 /* Cada letra del nombre llega desenfocada y algo baja, y se asienta */
-.ld__ch { display: inline-block; opacity: 0; filter: blur(10px); transform: translateY(.28em) scale(1.08); transition: opacity .6s var(--expo), filter 1.1s var(--expo), transform 1.1s var(--expo); }
+.ld__ch { display: inline-block; opacity: 0; filter: blur(10px); transform: translateY(.28em) scale(1.08); transition: opacity calc(.6s * var(--ld-k, 1)) var(--expo), filter calc(1.1s * var(--ld-k, 1)) var(--expo), transform calc(1.1s * var(--ld-k, 1)) var(--expo); }
 .ld__ch.is-on { opacity: 1; filter: blur(0); transform: none; }
 /* El texto de apoyo se escribe carácter a carácter */
 .ld__line { font-size: 10px; letter-spacing: .04em; color: var(--mute); white-space: nowrap; }
-.ld__c2 { opacity: 0; transition: opacity .35s; }
+.ld__c2 { opacity: 0; transition: opacity calc(.35s * var(--ld-k, 1)); }
 .ld__c2.is-on { opacity: 1; }
 /* La rueda (se pinta en el lienzo); aquí, el porcentaje del centro y el tiempo que queda */
 .ld__meter { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; }
