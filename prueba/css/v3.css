@@ -1,0 +1,150 @@
+/* ============================================================
+   RONDA 9 (audio de Diego, 04-12-2026). Se carga la última.
+   ============================================================ */
+
+/* ---------- Idioma: pastilla ES/EN junto al sol/luna (tecla L) ---------- */
+.langb { position: fixed; z-index: 60; right: calc(var(--gut) + 42px); bottom: calc(var(--gut) - 6px); display: inline-grid; grid-template-columns: 1fr 1fr; align-items: center; height: 34px; padding: 3px; border-radius: 999px; background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 10px; letter-spacing: .04em; color: var(--ink); isolation: isolate; transition: opacity .6s; }
+.langb span { position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; transition: color .45s var(--expo); }
+.langb i { position: absolute; z-index: 0; left: 3px; top: 3px; width: 28px; height: 28px; border-radius: 999px; background: var(--ink); transition: transform .55s var(--expo); }
+.langb[data-lang='es'] span[data-l='es'], .langb[data-lang='en'] span[data-l='en'] { color: var(--paper); }
+.langb[data-lang='en'] i { transform: translateX(28px); }
+.langb:hover i { box-shadow: none; }
+.dzbtn { right: calc(var(--gut) + 112px); }
+.is-loading .langb { opacity: 0; }
+.lb-open .langb, .dz-on .langb { opacity: 0; pointer-events: none; }
+body.is-present .langb { opacity: 0 !important; pointer-events: none; }
+@media (max-width: 819px) {
+  .social .langb, .nav__panel .langb { position: static; height: 38px; margin-left: 4px; background: rgb(0 0 0 / .06); }
+  .is-night .social .langb { background: rgb(255 255 255 / .1); }
+  .social .langb span, .social .langb i { height: 32px; }
+}
+
+/* ---------- HUD: sitio, hora y horas de sol; sin milímetros ni enfoque ---------- */
+.hud__c { display: none !important; }
+#hud-l::before { content: '· '; color: var(--mute); }
+
+/* ---------- Menús laterales: todos a la misma altura, en el mismo sitio y con la misma letra ---------- */
+:root { --side-fs: 11.5px; }
+@media (min-width: 820px) {
+  .side, .ap__ring.ap__barrel, .home__side { top: 50% !important; transform: translateY(-50%) !important; left: var(--gut) !important; }
+  .side__item, .ap__barrel a, .ap__barrel a span, .home__side a { font-size: var(--side-fs) !important; }
+  .side__n, .ap__barrel a em, .home__side a small, .home__side a i { font-size: 10px !important; }
+}
+
+/* ---------- Visor: sin aberración cromática ni recortes; la pieza, más grande ---------- */
+.lb__slide img, .lb__slide video { box-shadow: none !important; filter: none !important; }
+.lb__main { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+.lb__main > .lb__track { grid-column: 1; grid-row: 1; height: 100%; }
+.lb__info { display: none; }
+.lb__slide, .lb__next { padding: 4px clamp(8px, 2.4vw, 40px); }
+.lb__slide { display: grid; place-items: center; overflow: hidden; }
+.lb__slide .lb__m { display: block; max-width: none !important; max-height: none !important; object-fit: contain; border-radius: 6px; will-change: transform, clip-path; }
+.lb__top { padding-bottom: 6px; }
+.lb__bottom { padding-top: 8px; }
+/* Design: ficha del post a la izquierda y miniaturas de todo el carrusel abajo */
+@media (min-width: 820px) {
+  .lb.has-info .lb__main { grid-template-columns: 250px minmax(0, 1fr); }
+  .lb.has-info .lb__main > .lb__track { grid-column: 2; }
+  .lb.has-info .lb__info { display: flex; flex-direction: column; justify-content: center; gap: 10px; grid-column: 1; grid-row: 1; padding: 0 0 0 var(--gut); min-width: 0; }
+  .lb.has-info .lb__arrow--l { left: calc(250px + var(--gut)); }
+}
+.lb__tag { display: flex; gap: 8px; margin: 0; font-size: 9px; text-transform: uppercase; letter-spacing: .04em; color: var(--mute); }
+.lb__tag span::before { content: '· '; }
+.lb__info h2 { margin: 0; font: 400 calc(clamp(22px, 2.1vw, 34px) * var(--ds) * 1.3) / .98 var(--pixel); letter-spacing: -.035em; overflow-wrap: anywhere; }
+.lb__story { margin: 0; font-size: 11px; line-height: 1.5; max-width: 30ch; }
+.lb__info dl { margin: 6px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 10px; }
+.lb__info dt { margin-bottom: 4px; font-size: 9px; text-transform: uppercase; color: var(--mute); }
+.lb__info dd { margin: 0; text-transform: uppercase; }
+.lb__info dd em { font-style: normal; color: var(--mute); }
+.lb__thumbs { display: none; }
+.lb.has-thumbs .lb__thumbs { display: flex; justify-content: center; gap: 6px; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 6px 2px 2px; }
+.lb.has-thumbs .lb__thumbs::-webkit-scrollbar { display: none; }
+.lb.has-thumbs .lb__dots { display: none; }
+.lb__t { position: relative; flex: none; height: 46px; padding: 0; border-radius: 5px; overflow: hidden; background: rgb(17 17 17 / .06); opacity: .45; transition: opacity .3s, transform .45s var(--expo), box-shadow .3s; }
+.lb__t img { display: block; height: 100%; width: auto; pointer-events: none; }
+.lb__t span { position: absolute; left: 3px; bottom: 2px; font-size: 8px; color: #fff; text-shadow: 0 0 3px rgb(0 0 0 / .6); opacity: 0; transition: opacity .3s; }
+.lb__t:hover { opacity: 1; transform: translateY(-3px) scale(1.08); }
+.lb__t:hover span, .lb__t.is-on span { opacity: 1; }
+.lb__t.is-on { opacity: 1; box-shadow: 0 0 0 1.5px var(--ink); }
+.lb.has-info .lb__bottom { padding-left: calc(250px + var(--gut)); }
+@media (max-width: 819px) {
+  .lb.has-info .lb__bottom { padding-left: var(--gut); }
+  .lb.has-info .lb__main { grid-template-rows: minmax(0, 1fr); }
+  .lb__t { height: 40px; }
+  .lb.has-thumbs .lb__thumbs { justify-content: flex-start; }
+}
+
+/* ---------- Design ---------- */
+/* Arco: cada foto con su encuadre original dentro del hueco */
+.ar__s.is-fit { left: var(--fl) !important; top: var(--ft) !important; width: var(--fw) !important; height: var(--fh) !important; right: auto !important; bottom: auto !important; }
+.ar__s.is-fit img { width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; }
+/* Túnel: tarjetas con la proporción de su foto y la misma superficie; más pequeñas porque hay más */
+.tn__i { width: calc(clamp(96px, 10.5vw, 168px) * var(--k, 1)); }
+.tn__i.is-fit img { aspect-ratio: auto; height: auto; object-fit: contain; }
+.tn__i:hover { box-shadow: 0 0 0 1.5px var(--ink), 0 18px 40px rgb(0 0 0 / .16); }
+.dguide__g.is-t b { animation: dgT 1.8s var(--expo) infinite; }
+@keyframes dgT { 0%, 30% { transform: scale(1); opacity: 1; } 45% { transform: scale(.45); } 60% { transform: scale(1.5); opacity: .35; } 100% { transform: scale(1); opacity: 1; } }
+@media (max-width: 819px) { .tn__i { width: calc(26vw * var(--k, 1)); } }
+/* La ficha arriba a la izquierda; el índice ya no vive en la columna */
+.dcol { top: calc(var(--gut) + 96px); }
+
+/* ---------- Content ---------- */
+.cstage { position: absolute; inset: 0; }
+/* Feed: sin color separado en los vecinos */
+.view--content .reel { box-shadow: none !important; }
+/* Burbujas que orbitan alrededor del clip */
+.reels__stage { z-index: 2; }
+.orbs { position: absolute; inset: 0; pointer-events: none; z-index: auto; }
+.orbs span { position: absolute; left: 0; top: 0; padding: 5px 11px; border-radius: 999px; background: var(--ink); color: var(--paper); font-size: 10px; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; will-change: transform, opacity; box-shadow: 0 6px 18px rgb(0 0 0 / .12); }
+.orbs span:nth-child(2) { background: var(--glass); color: var(--ink); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.orbs span:nth-child(4) { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line), 0 6px 18px rgb(0 0 0 / .08); }
+.orbs span:empty { display: none; }
+@media (max-width: 819px) { .orbs span { font-size: 9px; padding: 4px 9px; } }
+/* Cilindro */
+.drum2 { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; }
+.drum2.is-dragging { cursor: grabbing; }
+.drum2.is-hover { cursor: zoom-in; }
+.drum2 canvas { position: absolute; inset: 0; display: block; }
+.drum2__ghost { position: fixed; z-index: -1; pointer-events: none; }
+.drum2 .dguide { position: absolute; }
+.drum2__flat { position: absolute; inset: var(--top) var(--gut) var(--gut) calc(var(--gut) * 2 + var(--side-w)); display: flex; flex-wrap: wrap; gap: 10px; align-content: flex-start; overflow: auto; }
+.drum2__flat button { height: 200px; aspect-ratio: var(--ar); padding: 0; border-radius: 12px; overflow: hidden; }
+.drum2__flat img { width: 100%; height: 100%; object-fit: cover; }
+.view--content[data-mode='drum'] .side { z-index: 70; }
+
+/* ---------- Advertising: mini guía abajo en el centro ---------- */
+.adv-guide { position: absolute; inset: auto 0 0 0; z-index: 60; pointer-events: none; }
+.dguide__g.is-xy b { animation: dgXY 2.6s var(--expo) infinite; }
+@keyframes dgXY { 0%, 100% { transform: translate(-5px, -7px); } 25% { transform: translate(5px, -7px); } 50% { transform: translate(5px, 7px); } 75% { transform: translate(-5px, 7px); } }
+.dguide { transition: opacity .6s, transform .6s var(--expo); }
+
+/* ---------- Proyecto: scroll del Lienzo (fotos y vídeos en WebGL, detrás del texto) ---------- */
+.bendgl { position: fixed; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
+.view--project .ptrack { position: relative; z-index: 1; }
+.m.is-gl { background: transparent !important; filter: none !important; }
+.m.is-gl > img, .m.is-gl > video, .m.is-gl > .m__poster2 { opacity: 0 !important; }
+/* Nada se recorta: la caja toma la proporción real de la pieza */
+.view--project .m > img, .view--project .m > video { object-fit: contain; }
+.view--project .g { align-items: start; }
+/* Los pósters de YouTube traen bandas negras de serie: esos sí van a sangre */
+.view--project .m > img.m__poster, .view--project .m__play img { object-fit: cover; }
+
+/* ---------- Home: retrato en micropuntos ---------- */
+.dp { position: absolute; inset: 0; }
+.dp__gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.dp__flat { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.dguide.is-used { opacity: .35; }
+@media (max-width: 819px) { .dguide.is-used { opacity: 0; } }
+/* En la home el cursor vuelve a verse (un punto): el retrato es lo que reacciona */
+body[data-route='home']:not(.menu-open) .cursor { opacity: 1 !important; }
+
+/* ---------- Disaster · ronda 9: spray en negativo y herramientas nuevas ---------- */
+/* El spray vive fuera de la capa: blanco con «diferencia» = el color contrario de lo que haya debajo */
+.dxs { position: fixed; inset: 0; z-index: 302; width: 100%; height: 100%; pointer-events: none; mix-blend-mode: difference; transition: opacity .6s; }
+.dxs[hidden] { display: none; }
+.dx__ink, .dx__fx { width: 100%; height: 100%; transition: opacity .6s; }
+.dx__ink.is-fade { opacity: 0; }
+/* Agua: lo de debajo se emborrona y se aclara un poco, como papel mojado */
+.dx__wet { -webkit-backdrop-filter: blur(3.2px) brightness(1.04) contrast(.92); backdrop-filter: blur(3.2px) brightness(1.04) contrast(.92); clip-path: inset(50%); }
+/* Home: la cabeza en puntos no tiene fondo propio; de noche, el papel se apaga como el resto */
+.is-night .view--home { background: var(--paper); }

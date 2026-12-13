@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta name="robots" content="noindex, nofollow">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>disasterdiego — art direction, design, content</title>
+  <meta name="robots" content="noindex">
+  <meta name="description" content="Portfolio de disasterdiego: dirección de arte, publicidad, diseño y contenido.">
+  <meta name="theme-color" content="#eeeeeb">
+  <meta property="og:title" content="disasterdiego">
+  <meta property="og:description" content="Advertising, design and content.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f3f2ee'/%3E%3Cpath d='M10 10l12 12M22 10L10 22' stroke='%23111' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://res.cloudinary.com">
+  <link rel="preconnect" href="https://images.unsplash.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/main.css?v=27">
+  <link rel="stylesheet" href="css/v2.css?v=2">
+  <link rel="stylesheet" href="css/homes.css?v=2">
+  <link rel="stylesheet" href="css/adv.css?v=1">
+  <link rel="stylesheet" href="css/proj.css?v=1">
+  <link rel="stylesheet" href="css/des.css?v=1">
+  <link rel="stylesheet" href="css/con.css?v=1">
+  <link rel="stylesheet" href="css/abo.css?v=1">
+  <link rel="stylesheet" href="css/v3.css?v=2">
+  <link rel="stylesheet" href="css/v4.css?v=23">
+  <link rel="stylesheet" href="css/v5p.css?v=1">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body class="is-loading">
+  <a class="skip" href="#view">Saltar al contenido</a>
+
+  <main id="view" class="view" tabindex="-1"></main>
+  <canvas class="fx" id="fx" aria-hidden="true"></canvas>
+  
+  <!-- MENÚ: una sola línea. Arriba en desktop, sobre la foto; abajo en móvil, como barra de pestañas -->
+  <header class="nav" id="bar">
+    <a class="nav__brand" href="#/" data-cursor-ui aria-label="disasterdiego, inicio"><i class="nav__iris" aria-hidden="true"><b>D</b></i><span>disasterdiego</span></a>
+    <div class="nav__slot" id="bar-slot"></div>
+    <nav class="nav__links" id="nav-links" aria-label="Principal"></nav>
+    <button class="nav__toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="nav-panel" data-cursor-ui><span id="menu-label">Menu</span><span class="nav__dots" aria-hidden="true"><i></i><i></i><i></i></span></button>
+    <nav class="nav__panel" id="nav-panel" aria-label="Secciones" inert></nav>
+  </header>
+
+  <!-- Contacto siempre a mano -->
+  <nav class="social" id="socials" aria-label="Contacto"></nav>
+
+  <div class="lens" id="lens" aria-hidden="true"><i class="lens__rim"></i></div>
+  <button type="button" class="hud" id="hud" data-cursor-ui aria-label="Cambiar cursor"><span id="hud-t">MAD 00:00:00</span><span id="hud-l"></span><span class="hud__c" id="hud-c"></span></button>
+  <button type="button" class="night" id="night" data-cursor-ui aria-pressed="false" aria-label="Modo noche"><svg class="night__sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path transform="rotate(0 12 12)" d="M12 2.2v2.6"/><path transform="rotate(45 12 12)" d="M12 2.2v2.6"/><path transform="rotate(90 12 12)" d="M12 2.2v2.6"/><path transform="rotate(135 12 12)" d="M12 2.2v2.6"/><path transform="rotate(180 12 12)" d="M12 2.2v2.6"/><path transform="rotate(225 12 12)" d="M12 2.2v2.6"/><path transform="rotate(270 12 12)" d="M12 2.2v2.6"/><path transform="rotate(315 12 12)" d="M12 2.2v2.6"/></svg><svg class="night__moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z"/></svg></button>
+  <svg class="sr" aria-hidden="true" focusable="false">
+    <!-- Cristal líquido del cursor: refracta lo que hay debajo, sin separar el color -->
+    <filter id="lg" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feImage id="lg-map" x="0" y="0" width="58" height="58" preserveAspectRatio="none" result="map"/>
+      <feDisplacementMap in="SourceGraphic" in2="map" scale="22" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
+  <div class="grain" aria-hidden="true"></div>
+  <!-- CARGA (ronda 13): la cara de puntos se construye, se va a la izquierda del todo, se
+       escribe tu nombre y el texto de apoyo, a la derecha una rueda de puntos carga y el iris
+       de cámara de la web se cierra y se abre sobre la home -->
+  <div class="ld" id="loader" aria-hidden="true">
+    <i class="ld__bg"></i>
+    <canvas class="ld__dots" id="loader-dots"></canvas>
+    <div class="ld__type" id="loader-type"><p class="ld__name" id="loader-name"></p><p class="ld__line" id="loader-line"></p></div>
+    <div class="ld__meter" id="loader-meter"><span class="ld__pc" id="loader-pc">000</span><span class="ld__lbl" id="loader-lbl"></span></div>
+  </div>
+    <div class="cursor" id="cursor" aria-hidden="true"></div>
+  <noscript><p style="padding:2rem 1rem">Esta web necesita JavaScript para mostrar el portfolio.</p></noscript>
+</body>
+</html>
