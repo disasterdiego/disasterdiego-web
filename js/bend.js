@@ -6,7 +6,7 @@
 // El HTML de la página (textos, reproductores de YouTube, interactivos) se estira a la vez,
 // cada bloque con su transformación de cuatro esquinas (createTextWarp en warp.js), así todo
 // va acompasado sin filtros.
-import { getGL, program, texture, reduced, isNarrow, EDGE } from './lib.js';
+import { getGL, program, texture, reduced, isNarrow, finePointer, EDGE } from './lib.js';
 import { createTextWarp } from './warp.js';
 
 const TEXTS = '.p__eyebrow, .p__intro > *, .p__info > *, .p__hw, .p__cols > p, .print__t > *, .p__hs, .next__in, .m.is-dom';
@@ -40,8 +40,16 @@ export function createBend(view, { boxes = [] } = {}) {
   canvas.className = 'bendgl';
   canvas.setAttribute('aria-hidden', 'true');
   view.parentNode.insertBefore(canvas, view);
-  const dw = createTextWarp(view, view.querySelector('.ptrack') || view, TEXTS);
-  const gl = reduced ? null : getGL(canvas, { antialias: true, preserveDrawingBuffer: false });
+  // v3 · móvil: nada de lienzo WebGL encima (iba un fotograma por detrás del scroll
+  // nativo y las fotos «bajaban a tirones»). Fotos y vídeos se quedan en HTML y se estiran
+  // con la misma fórmula de cuatro esquinas que los textos: van pegados al scroll.
+  const touch = !finePointer || isNarrow();
+  const QS = new URLSearchParams(location.search);
+  // En el móvil se estiran las fotos, los vídeos y los titulares; los párrafos no (cada
+  // elemento estirado cuesta en un teléfono y el efecto se lee en las cajas grandes)
+  const TOUCH_SEL = QS.get('mtext') === '1' ? `${TEXTS}, .m` : '.m, .p__hw, .p__title, .next__in';
+  const dw = createTextWarp(view, view.querySelector('.ptrack') || view, QS.get('mwarp') === '0' ? '.nada' : touch ? TOUCH_SEL : TEXTS);
+  const gl = reduced || touch ? null : getGL(canvas, { antialias: true, preserveDrawingBuffer: false });
   const items = [], queue = [];
   let alive = true, W = 1, H = 1, dpr = 1;
   const glOK = !!gl;
@@ -71,7 +79,7 @@ export function createBend(view, { boxes = [] } = {}) {
     const it = { box, vid, play, tex: null, vtex: null, ia: 1, gl: false, t0: 0, a: 0, rad: 0, vok: false, dom: false };
     items.push(it);
     // Reproductores de YouTube e interactivos: se quedan en HTML (los estira el filtro)
-    if (!P || box.querySelector('iframe, [data-yt], [data-srcdoc]')) { it.dom = !!P; box.classList.add('is-dom'); return; }
+    if (!P || box.matches('.m--bare') || box.querySelector('iframe, [data-yt], [data-srcdoc], [data-premios]')) { it.dom = !!P; box.classList.add('is-dom'); return; }
     const src = img ? (img.currentSrc || img.src) : poster ? (poster.currentSrc || poster.src) : null;
     if (src && !isGif(src)) {
       const im = new Image();
@@ -137,7 +145,7 @@ export function createBend(view, { boxes = [] } = {}) {
   const update = (vel, axis = 'y', dt = 1 / 60) => {
     if (!alive) return;
     // En Carrete (horizontal) el estirado completo; en Página (vertical), apenas un toque
-    const k = reduced ? 0 : Math.min(1, Math.abs(vel)) ** 1.2 * (axis === 'x' ? .85 : .22);
+    const k = reduced ? 0 : Math.min(1, Math.abs(vel)) ** 1.2 * (axis === 'x' ? .85 : touch ? .3 : .22);
     // Textos y cajas de HTML: el mismo estirado, en el mismo fotograma
     dw.set(k);
     const vb = view.getBoundingClientRect();

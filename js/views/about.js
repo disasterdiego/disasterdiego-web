@@ -42,7 +42,7 @@ void main(){
 }`;
 
 // Proyectos de cada marca, buscados en el portfolio
-const KEYS = { "McDonald's": 'mcdonald', Monopoly: 'monopoly', Doritos: 'doritos', PepsiCo: 'doritos|cheetos', 'Formula 1': 'f1', Cheetos: 'cheetos', Marvel: 'avengers', ARRI: 'arri', Higgsfield: 'higgsfield' };
+const KEYS = { "McDonald's": 'mcdonald', Monopoly: 'monopoly', Doritos: 'doritos', PepsiCo: 'doritos|cheetos', 'Formula 1': 'f1', Cheetos: 'cheetos', Marvel: 'avengers' };
 const workFor = b => {
   const re = new RegExp(KEYS[b] || b.toLowerCase(), 'i');
   return PROJECTS.advertising.filter(p => re.test(`${p.title} ${p.headerTitle || ''} ${p.client || ''} ${p.id}`));

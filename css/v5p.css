@@ -1,0 +1,272 @@
+/* ===================================================================================
+   v3 (14/12/2026): la capa del proyecto, la intro rápida, el HUD del móvil y los ajustes de las
+   rondas de prueba 3-5, ya aprobados. Se carga después del resto de hojas.
+   =================================================================================== */
+
+/* ---------- 1 · El proyecto se abre en una capa encima ---------- */
+.layer { position: fixed; inset: 0; z-index: 110; visibility: hidden; pointer-events: none; }
+.layer.is-on { visibility: visible; pointer-events: auto; }
+.layer__scrim { position: absolute; inset: 0; background: rgb(238 238 235 / 0); transition: background .5s var(--expo), backdrop-filter .5s var(--expo); }
+/* Lo de debajo se queda quieto y desenfocado */
+.layer.is-in .layer__scrim { background: rgb(238 238 235 / .32); backdrop-filter: blur(9px) saturate(.5); -webkit-backdrop-filter: blur(9px) saturate(.5); }
+.is-night .layer.is-in .layer__scrim { background: rgb(10 10 10 / .45); }
+.layer-open #view { transform: scale(.985); transition: transform .7s var(--expo); }
+#view { transition: transform .7s var(--expo), opacity .32s var(--expo); }
+
+/* La ventana: contiene su propio lienzo fijo (contain), así las fotos se pintan dentro */
+.layer__win { position: absolute; left: 0; right: 0; top: 66px; bottom: 18px; margin: 0 auto; width: min(1280px, calc(100vw - 160px)); overflow: hidden; border-radius: 14px; background: var(--paper); contain: layout paint; transform: translateZ(0); opacity: 0; box-shadow: 0 0 0 1px var(--line), 0 30px 80px rgb(0 0 0 / .18); }
+.layer.is-ready .layer__win { opacity: 1; }
+.layer__view.view { position: absolute; inset: 0; z-index: 1; }
+.layer__view .p { padding-top: 62px; }
+.layer__top { position: absolute; z-index: 5; top: 10px; left: 12px; right: 12px; height: 34px; display: flex; align-items: center; gap: 12px; padding: 0 4px 0 14px; border-radius: 999px; background: var(--glass); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); font-size: 10px; text-transform: uppercase; letter-spacing: .03em; box-shadow: 0 0 0 1px var(--line); }
+.layer__n { color: var(--mute); font-variant-numeric: tabular-nums; }
+.layer__t { font-weight: 400; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.layer__k { padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px; color: var(--mute); font-size: 9px; }
+.layer__x { position: relative; width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--ink); color: var(--paper); cursor: pointer; transition: transform .4s var(--expo); }
+.layer__x i { position: absolute; left: 8px; right: 8px; top: 50%; height: 1.5px; margin-top: -.75px; background: currentColor; transform: rotate(45deg); }
+.layer__x i + i { transform: rotate(-45deg); }
+.layer__x:hover { transform: rotate(90deg) scale(1.08); }
+/* Con la capa abierta, el carrete se queda en Página para no pelear con la ventana */
+.layer__view .reelbar { display: none; }
+body.layer-open .nav__slot { display: none; }
+.layer__lay { display: inline-flex; gap: 2px; padding: 2px; border-radius: 999px; box-shadow: 0 0 0 1px var(--line); }
+.layer__lay button { height: 22px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: var(--mute); font: inherit; font-size: 9px; text-transform: uppercase; cursor: pointer; }
+.layer__lay button.is-active { background: var(--ink); color: var(--paper); }
+
+@media (max-width: 819px) {
+  /* Móvil: hoja que sube desde abajo, como en iOS; detrás la página se encoge un poco */
+  .layer__win { top: calc(10px + env(safe-area-inset-top, 0px)); bottom: 0; width: 100%; border-radius: 18px 18px 0 0; box-shadow: 0 -10px 40px rgb(0 0 0 / .18); }
+  .layer-open #view { transform: scale(.93) translateY(6px); border-radius: 18px; overflow: hidden; }
+  .layer__top { top: 8px; left: 50%; right: auto; width: auto; max-width: calc(100% - 120px); transform: translateX(-50%); height: 26px; padding: 0 10px; gap: 8px; font-size: 9px; }
+  .layer__top::before { content: ''; position: absolute; top: -5px; left: 50%; width: 34px; height: 3px; margin-left: -17px; border-radius: 3px; background: var(--line); }
+  .layer__k, .layer__x, .layer__lay { display: none; }
+  .layer__view .p { padding-top: 44px; }
+}
+
+/* ---------- 2 · Proyecto en móvil: la imagen manda ---------- */
+@media (max-width: 819px) {
+  /* Arriba solo la hoja; la barra de secciones se va mientras ves un caso */
+  body[data-route='project'] .nav__links { opacity: 0; pointer-events: none; transform: translateY(-14px); transition: opacity .3s, transform .4s var(--expo); }
+  body[data-route='project'] .nav__slot { display: none; }
+  .view--project .p { padding: 54px 10px calc(var(--bottom, 80px) + 40px); gap: 12px; }
+  .pm__head { gap: 6px; padding: 0 2px; }
+  .pm__head .p__eyebrow { border: 0; padding: 0; font-size: 9.5px; color: var(--mute); background: none; }
+  .pm__head .p__intro { display: block; padding: 0; }
+  .pm__head .p__title { font-size: clamp(30px, 9.6vw, 44px); line-height: .9; letter-spacing: -.02em; }
+  .pm__head .p__logo { display: none; }
+  /* Cabecera a sangre */
+  .pm__hero.m { width: auto; margin: 4px -10px 0; border-radius: 0 !important; }
+  .pm { display: grid; gap: 12px; padding: 0 2px 8px; }
+  .pm__facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0; padding-top: 9px; font-size: 10px; text-transform: uppercase; }
+  .pm__facts > div { min-width: 0; padding-right: 8px; }
+  .pm__facts dt { color: var(--mute); font-size: 8.5px; margin-bottom: 3px; }
+  .pm__facts dd { margin: 0; overflow-wrap: anywhere; line-height: 1.25; }
+  .pm__lead { margin: 0; font-size: 13px; line-height: 1.5; text-wrap: pretty; }
+  .pm__btn { justify-self: start; display: inline-flex; align-items: center; gap: 10px; height: 36px; padding: 0 6px 0 14px; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper); font: inherit; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; cursor: pointer; }
+  .pm__btn i { position: relative; width: 24px; height: 24px; border-radius: 50%; background: var(--paper); transition: transform .5s var(--expo); }
+  .pm__btn i::before, .pm__btn i::after { content: ''; position: absolute; left: 7px; right: 7px; top: 50%; height: 1.5px; margin-top: -.75px; background: var(--ink); }
+  .pm__btn i::after { transform: rotate(90deg); }
+  .pm__btn[aria-expanded='true'] i { transform: rotate(135deg); }
+  .pm__more { height: 0; overflow: hidden; }
+  .pm__more.is-open { height: auto; }
+  .pm__more p { margin: 0 0 10px; font-size: 12.5px; line-height: 1.55; color: var(--mute); }
+  /* Textos entre fotos: titular + dos líneas; «Más» abre el resto */
+  .pm__fold { position: relative; padding-bottom: 4px; }
+  .pm__fold .p__h { font-size: clamp(22px, 7vw, 30px); }
+  .pm__fold p { font-size: 12.5px !important; line-height: 1.5 !important; margin: 0; }
+  .pm__fold:not(.is-open) p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .pm__fold:not(.is-open) .p__cols p + p, .pm__fold.p__cols:not(.is-open) > p + p { display: none; }
+  .pm__fold .p__cols { gap: 8px; padding: 4px 0 0; }
+  .pm__plus { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; cursor: pointer; }
+  .pm__plus i { position: relative; width: 16px; height: 16px; border: 1px solid var(--ink); border-radius: 50%; transition: transform .5s var(--expo); }
+  .pm__plus i::before, .pm__plus i::after { content: ''; position: absolute; left: 4px; right: 4px; top: 50%; height: 1px; margin-top: -.5px; background: var(--ink); }
+  .pm__plus i::after { transform: rotate(90deg); }
+  .pm__plus[aria-expanded='true'] i { transform: rotate(135deg); }
+  .pm__plus[aria-expanded='true'] span { font-size: 0; }
+  .pm__plus[aria-expanded='true'] span::after { content: '−'; font-size: 10px; }
+  /* Las fotos mandan: más grandes y con menos aire entre ellas */
+  .view--project .g { gap: 6px; }
+  .view--project .print { gap: 8px; }
+  .view--project .m--narrow { width: 100%; }
+  /* Entrada barata: sin desenfoque (era lo que hacía que bajaran a tirones) */
+  .view--project .m { filter: none !important; transition: opacity .7s; will-change: transform; }
+  .view--project .m > img, .view--project .m > video { will-change: auto; }
+  .view--project .m:not(.has-poster) > video { opacity: 0 !important; transition: opacity .5s; }
+  .view--project .m.is-lit:not(.has-poster) > video { opacity: 1 !important; }
+  body[data-route='project'] .hud { display: none; }
+  /* Ronda 4: fuera la regla lateral de rayitas (pisaba las fotos) */
+  .view--project .map, .view--project .scrollmap, .view--project .smap { display: none !important; }
+}
+
+/* ---------- 3 · Cerrar, abajo a la derecha, con el avance de lectura ---------- */
+.pclose { position: fixed; z-index: 130; right: 12px; bottom: calc(14px + var(--safe-b, 0px)); width: 56px; height: 56px; display: grid; place-items: center; border-radius: 50%; color: var(--paper); transform: scale(.4) rotate(-90deg); opacity: 0; transition: transform .7s var(--expo), opacity .3s; -webkit-tap-highlight-color: transparent; }
+.pclose.is-in { transform: none; opacity: 1; }
+.pclose:active { transform: scale(.9); }
+.pclose svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.pclose__bg { fill: var(--ink); filter: drop-shadow(0 6px 16px rgb(0 0 0 / .25)); }
+.pclose__ring { fill: none; stroke: var(--paper); stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--pr, 0)); opacity: .9; transform: scale(.82); transform-origin: 28px 28px; }
+.pclose > i { position: absolute; left: 50%; top: 50%; width: 18px; height: 1.6px; margin: -.8px 0 0 -9px; background: currentColor; transform: rotate(45deg); }
+.pclose > i + i { transform: rotate(-45deg); }
+.pclose span { position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); padding: 5px 9px; border-radius: 999px; background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--ink); font-size: 9.5px; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; opacity: 0; transition: opacity .3s; }
+.pclose.is-hint span { opacity: 1; }
+@media (max-width: 819px) {
+  /* Ronda 4: el menú se queda en el centro; la X para cerrar va dentro, a la derecha */
+}
+
+/* ---------- 4 · Separadores de HUD (fuera las rayitas) ----------
+   Línea fina con dos marcas en los extremos, como la regla del lateral; las cajas llevan
+   esquinas de visor de cámara */
+:root { --hair: rgb(17 17 17 / .14); --tick: rgb(17 17 17 / .55); }
+.is-night { --hair: rgb(228 226 220 / .14); --tick: rgb(228 226 220 / .5); }
+.panel__row, .dinfo, .dm__card, .ap__awards li, .nav__row + .nav__row, .dc__row, .nav__panel .social {
+  border-top-style: solid !important; border-top-color: var(--hair) !important;
+  background-image: linear-gradient(var(--tick), var(--tick)), linear-gradient(var(--tick), var(--tick));
+  background-size: 1px 5px, 1px 5px; background-position: 0 0, 100% 0; background-repeat: no-repeat; }
+.comments li, .p__eyebrow, .ledger li, .brandlist li, .p__info dl > div, .meta__dl > div, .cs__top {
+  border-bottom-style: solid !important; border-bottom-color: var(--hair) !important; }
+.peek__logos li, .aframe, .ab__logos li, .ap__front, .rl__cart, .panel[data-design='contactos'] .panel__row, .abelt li {
+  border-style: solid !important; border-color: var(--hair) !important;
+  background-image:
+    linear-gradient(var(--tick), var(--tick)), linear-gradient(var(--tick), var(--tick)),
+    linear-gradient(var(--tick), var(--tick)), linear-gradient(var(--tick), var(--tick)),
+    linear-gradient(var(--tick), var(--tick)), linear-gradient(var(--tick), var(--tick)),
+    linear-gradient(var(--tick), var(--tick)), linear-gradient(var(--tick), var(--tick));
+  background-size: 6px 1px, 1px 6px, 6px 1px, 1px 6px, 6px 1px, 1px 6px, 6px 1px, 1px 6px;
+  background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%;
+  background-repeat: no-repeat; }
+@media (max-width: 819px) {
+  .nav__row + .nav__row { background-image: none; }
+  .nav__panel .social { border-top: 1px solid var(--hair) !important; border-radius: 0 !important; border-left: 0 !important; border-right: 0 !important; border-bottom: 0 !important; box-shadow: none !important; background-color: transparent !important; }
+}
+
+/* ---------- 5 · Menú móvil: redes grandes, como botones ---------- */
+@media (max-width: 819px) {
+  .nav__panel .social { grid-template-columns: repeat(3, 1fr); column-gap: 6px; row-gap: 6px; padding: 10px 2px 4px; }
+  .nav__panel .social > a { display: flex; align-items: center; justify-content: center; gap: 6px; height: 46px; padding: 0 8px; border-radius: 12px; background: var(--glass); box-shadow: 0 0 0 1px var(--hair); font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: var(--ink); }
+  .nav__panel .social > a .long { display: inline; }
+  .nav__panel .social > a .short { display: none; }
+  .nav__panel .social > a:active { background: var(--ink); color: var(--paper); }
+  .nav__panel .social > .dzbtn, .nav__panel .social > .langb, .nav__panel .social > .night { justify-self: center; }
+}
+
+/* ---------- 6 · Advertising Row en móvil: rueda de cartas ---------- */
+.rwm { position: absolute; inset: 0; overflow: hidden; touch-action: none; perspective: 900px; }
+.rwm__bg { position: absolute; inset: 0; z-index: 0; }
+.rwm__bg img { position: absolute; inset: -6%; width: 112%; height: 112%; object-fit: cover; filter: blur(28px) saturate(1.1); opacity: 0; transition: opacity .7s; transform: scale(1.1); }
+.rwm__bg img.is-on { opacity: .55; }
+.is-night .rwm__bg img.is-on { opacity: .4; }
+.rwm__bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(var(--paper) 0, transparent 22%, transparent 70%, var(--paper) 100%); opacity: .9; }
+.rwm__stack { position: absolute; left: 50%; top: 46%; width: 0; height: 0; transform-style: preserve-3d; }
+.rwm__c { position: absolute; left: calc(var(--cw) / -2); top: calc(var(--ch) / -2); width: var(--cw); height: var(--ch); border-radius: 14px; overflow: hidden; background: #ddd; will-change: transform, opacity; box-shadow: 0 24px 50px rgb(0 0 0 / .22); }
+.rwm__c img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.rwm__c::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgb(0 0 0 / .45)); }
+.rwm__cap { position: absolute; z-index: 3; left: 12px; right: 12px; bottom: 12px; display: flex; justify-content: space-between; color: #f3f2ee; font-size: 9.5px; text-transform: uppercase; letter-spacing: .04em; }
+.rwm__t { position: absolute; z-index: 4; left: 0; right: 0; pointer-events: none; text-align: center; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+.rwm__t span { display: inline-block; font-family: var(--pixel); font-size: clamp(34px, 11.5vw, 60px); line-height: .9; letter-spacing: -.01em; mix-blend-mode: difference; color: #fff; }
+.rwm__t.is-top { top: calc(46% - var(--ch) / 2 - 2px); transform: translateY(-100%); }
+.rwm__n { position: absolute; z-index: 4; left: 0; right: 0; top: calc(46% + var(--ch) / 2 + 14px); display: flex; justify-content: center; gap: 12px; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.rwm__n b { font-weight: 400; }
+.rwm__n i { font-style: normal; color: var(--mute); }
+.rwm__dots { position: absolute; z-index: 4; right: 10px; top: 50%; transform: translateY(-50%); display: grid; gap: 6px; }
+.rwm__dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--ink); opacity: .2; transition: opacity .3s, transform .3s; }
+.rwm__dots i.is-on { opacity: 1; transform: scale(1.6); }
+
+/* ---------- 7 · Tipografía: una sola (Syne Mono). El laboratorio de tipos se quitó. ---------- */
+
+/* ---------- 9 · Visor (Design / Content): cerrar tocando fuera, Atrás o deslizando ---------- */
+/* Al arrastrar hacia abajo el fondo se aclara con el dedo (--lbf de 1 a 0) */
+.lb[style*='--lbf'] { background-color: color-mix(in srgb, var(--paper) calc(var(--lbf) * 100%), transparent); }
+.lb[style*='--lbf'] .lb__top, .lb[style*='--lbf'] .lb__bottom, .lb[style*='--lbf'] .lb__info, .lb[style*='--lbf'] .lb__arrow { opacity: var(--lbf); }
+
+/* ---------- 10 · La «D» de la marca (ronda 3): fondo gris muy oscuro; anillo y D en gris claro ---------- */
+/* El anillo es un SVG (no un borde): así tiene el mismo grosor por todos lados aunque el botón caiga
+   entre dos píxeles. La D de Syne Mono ya está centrada sola con interlineado 1 (medido: 0,005 em);
+   tamaños pares respecto al círculo (22/12 y 30/14) para que no quede medio píxel arriba o abajo. */
+.nav__iris { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='40.5' fill='none' stroke='%23d3d2cd' stroke-width='4.6'/%3E%3C/svg%3E") center / 100% 100% no-repeat, rgb(34 34 32 / .92) !important; color: #d3d2cd; box-shadow: none !important; transition: background-color .3s, transform .8s var(--expo); }
+.nav__iris b { font: 400 12px/1 'Syne Mono', ui-monospace, monospace; display: block; transform: none; transition: transform .6s var(--expo); }
+.nav__brand .nav__iris b { font-size: 12px; }
+@media (hover: hover) { .nav__brand:hover .nav__iris b { transform: rotate(-14deg); } }
+@media (max-width: 819px) { .nav__brand .nav__iris b { font-size: 14px; } }
+
+/* En la home del móvil la celda de la «D» ya no se invierte: marca activa como el resto de pestañas */
+@media (max-width: 819px) { body[data-route='home'] .nav__brand { background: var(--pill); color: var(--ink); box-shadow: inset 0 0 0 1px var(--pill-edge); } }
+
+/* ---------- 15 · Intro (ronda 3): la original, rápida; nombre a la izquierda, logo, barra a la derecha ---------- */
+.ld--n .ld__line { display: none; }
+.ld--n .ld__type { gap: 0; }
+.ld--n .ld__meter { height: 0; }
+.ld--n .ld__pc, .ld--n .ld__lbl { top: -17px; transform: none; font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; }
+.ld--n .ld__pc { left: auto; right: 0; color: var(--ink); }
+.ld--n .ld__lbl { left: 0; color: var(--mute); }
+
+/* ---------- 16 · Ronda 4: la ventana del proyecto con el lenguaje del HUD ----------
+   Sin trazos: todo cristal translúcido muy opaco (como el resto de pastillas). Algo más ancha.
+   La pastilla del título abre la lista de proyectos para saltar sin salir. */
+.layer__win { width: min(1380px, calc(100vw - 96px)); }
+.layer__top { gap: 8px; padding: 0 4px 0 4px; background: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-shadow: none !important; pointer-events: none; }
+.layer__top > * { pointer-events: auto; }
+.layer__pick, .layer__lay, .layer__k, .layer__x { background: var(--glass); backdrop-filter: blur(14px) saturate(1.3); -webkit-backdrop-filter: blur(14px) saturate(1.3); box-shadow: none !important; border: 0 !important; }
+.layer__pick { flex: 0 1 auto; min-width: 0; height: 34px; display: inline-flex; align-items: center; gap: 10px; padding: 0 12px 0 14px; border-radius: 999px; color: var(--ink); font: inherit; font-size: 11px; text-transform: uppercase; cursor: pointer; transition: background .25s; }
+.layer__pick .layer__t { flex: 0 1 auto; }
+.layer__caret { width: 6px; height: 6px; margin-top: -3px; border-right: 1.3px solid currentColor; border-bottom: 1.3px solid currentColor; transform: rotate(45deg); transition: transform .35s var(--expo), margin .35s var(--expo); opacity: .7; }
+.is-picking .layer__caret { transform: rotate(225deg); margin-top: 3px; }
+.layer__lay { margin-left: auto; height: 34px; align-items: center; padding: 3px; }
+.layer__lay button { height: 28px; }
+.layer__k { height: 34px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 999px; font-size: 9px; letter-spacing: .06em; }
+.layer__x { width: 34px; height: 34px; color: var(--ink); }
+.layer__x i { left: 11px; right: 11px; }
+.layer__list { position: absolute; top: 40px; left: 4px; z-index: 6; display: grid; min-width: 260px; max-height: min(60vh, 420px); overflow: auto; padding: 4px; border-radius: 14px; background: var(--glass); backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 18px 40px rgb(0 0 0 / .12); opacity: 0; visibility: hidden; transform: translateY(-6px) scale(.98); transform-origin: 20px 0; transition: opacity .25s, transform .4s var(--expo), visibility 0s .4s; font-size: 11px; text-transform: uppercase; }
+.is-picking .layer__list { opacity: 1; visibility: visible; transform: none; transition: opacity .2s, transform .45s var(--expo); }
+.layer__list a { display: flex; gap: 12px; align-items: baseline; padding: 9px 12px; border-radius: 10px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.layer__list a span { color: var(--mute); font-size: 9.5px; font-variant-numeric: tabular-nums; }
+.layer__list a:hover { background: rgb(0 0 0 / .05); }
+.layer__list a.is-on { background: var(--ink); color: var(--paper); }
+.layer__list a.is-on span { color: inherit; opacity: .6; }
+/* La X del menú de abajo (solo móvil, con un proyecto abierto) */
+.nav__x { display: none; }
+@media (max-width: 819px) {
+  /* Margen alrededor: se entiende que la hoja ha subido desde abajo */
+  .layer__win { left: 8px; right: 8px; width: auto; top: calc(16px + env(safe-area-inset-top, 0px)); border-radius: 20px 20px 0 0; }
+  .layer__top { top: 10px; left: 0; right: 0; max-width: none; width: auto; transform: none; justify-content: center; height: 32px; padding: 0; }
+  .layer__top::before { display: none; }
+  .layer__pick { height: 32px; max-width: calc(100% - 40px); font-size: 10px; padding: 0 12px 0 13px; gap: 8px; }
+  .layer__list { top: 38px; left: 50%; min-width: 0; width: min(300px, calc(100% - 24px)); transform: translate(-50%, -6px) scale(.98); transform-origin: 50% 0; }
+  .is-picking .layer__list { transform: translate(-50%, 0); }
+  .layer__view .p { padding-top: 50px; }
+}
+
+/* ---------- 18 · Ronda 4 · Row en el móvil: la lista de nombres de escritorio ---------- */
+.rw.is-touch .rw__i:not(.is-on) .rw__t { opacity: .24; }
+.rw.is-touch .rw__i .rw__t, .rw.is-touch .rw__i .rw__n { transition: opacity .35s, letter-spacing .6s var(--expo); }
+.rw.is-touch .rw__i:not(.is-on) .rw__n { opacity: .4; }
+@media (max-width: 819px) {
+  .rw__pv { width: min(56vw, 230px); border-radius: 7px; z-index: 46; }
+}
+
+/* ---------- 19 · Ronda 5 ---------- */
+/* Escritorio: la ventana del proyecto casi a sangre (como en el móvil), sin trazo; el HUD de la web
+   queda dentro, flotando encima de la hoja, y los controles de la capa justo debajo */
+@media (min-width: 820px) {
+  .layer__win { left: 12px; right: 12px; top: 12px; bottom: 0; width: auto; margin: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -12px 50px rgb(0 0 0 / .13); }
+  .layer__top { top: 66px; left: calc(var(--gut) - 12px); right: calc(var(--gut) - 12px); }
+  .layer__list { top: 42px; }
+  .layer__view .p { padding-top: 112px; }
+  /* El HUD de abajo (reloj, Disaster, idioma, noche) también flota dentro de la hoja */
+  body.layer-open :is(.hud, .dzbtn, .langb, .night) { z-index: 121; }
+}
+/* Móvil: las pestañas de arriba y la lista del menú, solo con las palabras (sin 01, 02…) */
+@media (max-width: 819px) {
+  .nav__link .nav__n { display: none; }
+  .nav__row > .nav__n:first-child { display: none; }
+  .nav__row { grid-template-columns: 44px 1fr auto; }
+  /* En el móvil no hay tecla Esc: fuera esa etiqueta de la hoja */
+  .layer__k { display: none; }
+  /* La X se anexa al menú de abajo: la pastilla se alarga y la X nace dentro (morphing) */
+  .nav__x { position: relative; display: grid; place-items: center; flex: none; width: 0; height: 44px; margin-left: 0; padding: 0; overflow: hidden; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper); cursor: pointer; opacity: 0; transform: scale(.4); pointer-events: none;
+    transition: width .55s var(--expo), margin .55s var(--expo), opacity .3s, transform .55s var(--expo), border-radius .55s var(--expo); }
+  body[data-route='project'] .nav__x { width: 44px; margin-left: 4px; opacity: 1; transform: none; pointer-events: auto; transition: width .6s var(--expo), margin .6s var(--expo), opacity .35s .12s, transform .6s var(--expo) .05s; }
+  .nav__x i { position: absolute; left: 50%; top: 50%; width: 16px; height: 1.6px; margin: -.8px 0 0 -8px; background: currentColor; transform: rotate(0deg) scaleX(.2); transition: transform .5s var(--expo); }
+  body[data-route='project'] .nav__x i { transform: rotate(45deg); transition: transform .7s var(--expo) .15s; }
+  body[data-route='project'] .nav__x i + i { transform: rotate(-45deg); }
+  .nav__x:active { scale: .92; }
+}

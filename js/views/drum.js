@@ -79,7 +79,32 @@ export function mountDrum(host, { index, open }) {
   let alive = true;
   const blank = texture(gl, null);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([224, 222, 217, 255]));
-  const T = CONTENT.map((c, i) => {
+  // v3: el tambor se llena con huecos «Próximamente» hasta que llegue más material.
+  // Las piezas reales se reparten entre ellos; cuando haya más contenido, los huecos se van solos.
+  const TOTAL = Math.max(18, N + 4), PH_R = ['4/5', '9/16', '1/1', '16/9', '9/16', '4/5', '1/1', '9/16'];
+  const realAt = new Map(CONTENT.map((_, k) => [Math.round(k * TOTAL / N), k]));
+  const SLOTS = Array.from({ length: TOTAL }, (_, s) => (realAt.has(s) ? { i: realAt.get(s), ratio: CONTENT[realAt.get(s)].ratio } : { i: -1, ph: s, ratio: PH_R[s % PH_R.length] }));
+  const night0 = document.documentElement.classList.contains('is-night');
+  const phTex = (sl, k) => {
+    const r = ratioOf(sl.ratio), h = 512, w = Math.round(h * r), c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const x = c.getContext('2d');
+    x.fillStyle = night0 ? '#1b1b1a' : '#e6e4df'; x.fillRect(0, 0, w, h);
+    x.strokeStyle = night0 ? 'rgba(255,255,255,.14)' : 'rgba(0,0,0,.14)'; x.lineWidth = 2;
+    x.setLineDash([8, 8]); x.strokeRect(14, 14, w - 28, h - 28); x.setLineDash([]);
+    x.fillStyle = night0 ? 'rgba(255,255,255,.42)' : 'rgba(0,0,0,.4)';
+    x.font = `${Math.round(h * .045)}px "Syne Mono", monospace`; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(tr('PRÓXIMAMENTE', 'COMING SOON'), w / 2, h / 2 + h * .06);
+    x.font = `${Math.round(h * .09)}px "Syne Mono", monospace`;
+    x.fillText('+', w / 2, h / 2 - h * .04);
+    x.font = `${Math.round(h * .036)}px "Syne Mono", monospace`; x.textAlign = 'left';
+    x.fillText(`${String(k + 1).padStart(2, '0')}/${String(TOTAL).padStart(2, '0')}`, 30, 44);
+    const t = texture(gl, c, { mips: true });
+    return t;
+  };
+  const T = SLOTS.map((sl, k) => {
+    if (sl.i < 0) return { tex: phTex(sl, k), ready: 1, ratio: ratioOf(sl.ratio), video: null, vtex: null, vok: false, ph: true };
+    const c = CONTENT[sl.i];
     const t = { tex: blank, ready: 0, ratio: ratioOf(c.ratio), video: null, vtex: null, vok: false };
     loadImage(poster(c.src)).then(img => { if (alive) queueUpload(() => { if (!alive) return; t.tex = texture(gl, img, { mips: true }); t.ready = 1; }); }).catch(() => {});
     if (isVideo(c.src)) {
@@ -93,19 +118,18 @@ export function mountDrum(host, { index, open }) {
   // Geometría del tambor: filas con el contenido en distinto orden; cada fila da la vuelta
   // completa con un número entero de repeticiones y el hueco justo
   const narrow = isNarrow();
-  // Menos material a la vez (ronda 11): dos filas en escritorio, tres en el móvil, y cada
-  // pieza sale dos veces por vuelta (antes 4 filas × 3 vueltas: abrumaba y se repetía)
-  const R = 3.4, GAP = .07, ROWS = narrow ? 3 : 2, REP = 2;
-  const sumR = CONTENT.reduce((a, c) => a + ratioOf(c.ratio), 0);
-  const H = (2 * Math.PI * R / REP - GAP * N) / sumR;
+  // v3: cinco filas llenas (con los huecos), cada pieza dos veces por vuelta
+  const R = 3.4, GAP = .07, ROWS = 5, REP = 2, NS = SLOTS.length;
+  const sumR = SLOTS.reduce((a, c) => a + ratioOf(c.ratio), 0);
+  const H = (2 * Math.PI * R / REP - GAP * NS) / sumR;
   const rows = Array.from({ length: ROWS }, (_, r) => {
-    const shift = [3, 0, 5, 2, 6][r], rev = r % 2 === 1;
-    const seq = Array.from({ length: N }, (_, k) => mod(rev ? shift - k : shift + k, N));
+    const shift = [3, 11, 6, 15, 8][r], rev = r % 2 === 1;
+    const seq = Array.from({ length: NS }, (_, k) => mod(rev ? shift - k : shift + k, NS));
     const items = [];
     let a = 0;
-    for (let rep = 0; rep < REP; rep++) for (const i of seq) {
-      const w = H * ratioOf(CONTENT[i].ratio), da = w / R;
-      items.push({ i, a0: a, a1: a + da, hov: 0, pop: 0, w });
+    for (let rep = 0; rep < REP; rep++) for (const sidx of seq) {
+      const w = H * ratioOf(SLOTS[sidx].ratio), da = w / R;
+      items.push({ i: SLOTS[sidx].i, s: sidx, a0: a, a1: a + da, hov: 0, pop: 0, w });
       a += da + GAP / R;
     }
     return { y: ((ROWS - 1) / 2 - r) * (H + GAP * 1.6), items, off: 0, speed: [.045, -.032, .055, -.04, .036][r] * (narrow ? 1.3 : 1), k: [.86, 1, 1.12, .94, 1.06][r] };
@@ -128,7 +152,7 @@ export function mountDrum(host, { index, open }) {
   addEventListener('resize', size, { passive: true });
 
   const STEP = 520;
-  const flow = createFlow(el, { axis: 'x', stiffness: 5, step: STEP, onTap: () => { if (hov) { opened = hov.it; open(hov.it.i, place(hov)); } } });
+  const flow = createFlow(el, { axis: 'x', stiffness: 5, step: STEP, onTap: () => { if (hov && hov.it.i >= 0) { opened = hov.it; open(hov.it.i, place(hov)); } } });
   // Rayo del ratón contra la pared del tambor: ¿qué pieza hay debajo?
   let mx = -1, my = -1, hov = null, focusI = -1, opened = null;
   const onMove = e => { if (e.pointerType === 'mouse' || e.pointerType === 'pen') { const b = el.getBoundingClientRect(); mx = e.clientX - b.left; my = e.clientY - b.top; } };
@@ -193,12 +217,12 @@ export function mountDrum(host, { index, open }) {
     const hi = h ? h.it : null;
     if ((h && h.it) !== (hov && hov.it)) {
       hov = h;
-      const label = h ? L(CONTENT[h.it.i], 'title') : '';
-      if (label !== lastLabel) { lastLabel = label; setCursorLabel(label ? `${label} ↗` : ''); }
+      const label = h ? (h.it.i >= 0 ? `${L(CONTENT[h.it.i], 'title')} ↗` : tr('Próximamente', 'Coming soon')) : '';
+      if (label !== lastLabel) { lastLabel = label; setCursorLabel(label); }
       el.classList.toggle('is-hover', !!h);
     }
     // Solo el vídeo de la pieza señalada se reproduce
-    const want = hov ? T[hov.it.i] : null;
+    const want = hov ? T[hov.it.s] : null;
     if (want?.video !== playing?.video) {
       if (playing?.video) playing.video.pause();
       playing = want?.video ? want : null;
@@ -227,7 +251,7 @@ export function mountDrum(host, { index, open }) {
         it.hov = damp(it.hov, it === hi ? 1 : 0, 7, dt);
         it.pop = damp(it.pop, it === hi ? 1 : 0, it === hi ? 6 : 8, dt);
         const a0 = wrapA(it.a0 - base), a1 = a0 + (it.a1 - it.a0);
-        if (row === mid && Math.abs((a0 + a1) / 2) < fd) { fd = Math.abs((a0 + a1) / 2); frontI = it.i; }
+        if (row === mid && it.i >= 0 && Math.abs((a0 + a1) / 2) < fd) { fd = Math.abs((a0 + a1) / 2); frontI = it.i; }
         if (a1 < -1.9 || a0 > 1.9 || it === opened) continue;
         if (it === hi || it.pop > .01) { up.push({ it, row, a0, a1 }); continue; }
         draw(it, row, a0, a1);
@@ -235,11 +259,11 @@ export function mountDrum(host, { index, open }) {
     }
     up.sort((a, b) => a.it.pop - b.it.pop).forEach(u => draw(u.it, u.row, u.a0, u.a1));
     gl.disable(gl.BLEND);
-    const act = hov ? hov.it.i : focusI >= 0 ? focusI : frontI;
+    const act = hov && hov.it.i >= 0 ? hov.it.i : focusI >= 0 ? focusI : frontI;
     if (act !== shownI) { shownI = act; index?.setActive(act); }
 
     function draw(it, row, a0, a1) {
-      const tx = T[it.i];
+      const tx = T[it.s];
       let tex = tx.tex;
       if (tx.video && playing === tx && tx.video.readyState >= 2) {
         tx.vtex ||= texture(gl, null);

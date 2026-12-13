@@ -5,11 +5,12 @@ import { opt, esc, ticker, clamp, damp, reduced, isNarrow } from '../lib.js';
 import { pulse, createFlow } from '../flow.js';
 import { smoothScroll } from '../smooth.js';
 import { openContacts } from '../contacts.js';
-import { setBarSlot } from '../main.js';
+import { setBarSlot, backHref } from '../main.js';
 import { createScrollMap } from '../scrollmap.js';
 import { createBend } from '../bend.js';
 import { fxHide } from '../fx.js';
 import { tr, T, L } from '../i18n.js';
+import { premios } from '../premios.js';
 
 const isCloudGif = u => u.includes('res.cloudinary.com') && u.includes('/image/upload/') && /\.gif$/i.test(u);
 const ytId = u => u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/)?.[1];
@@ -20,10 +21,17 @@ function mediaHTML(m, ratio) {
   const url = m.url;
   const r = m.ratio || ratio;
   const style = `${r ? `aspect-ratio:${r};` : ''}${m.width ? `--w:${m.width};` : ''}`;
-  const cls = `m${m.width ? ' m--narrow' : ''}`;
+  // bare: la imagen va tal cual (sin transformar en Cloudinary: los webp animados con transparencia dan error)
+  const cls = `m${m.width ? ' m--narrow' : ''}${m.bare ? ' m--bare' : ''}`;
   const badge = m.label ? `<span class="m__badge">${esc(T(m.label))}</span>` : '';
   let inner;
-  if (url.startsWith('EMBED:')) {
+  if (url.startsWith('PREMIOS:')) {
+    // Clasificación de premios interactiva (Doritos × F1): se queda en HTML, como los embeds
+    inner = `<div class="m__premios" data-premios="${url.slice(8)}"></div>`;
+  } else if (url.startsWith('IFRAME:')) {
+    // Interactivos con página propia (JMM trofeo/caja, giro del Monidero): se cargan al entrar en pantalla
+    inner = `<iframe data-lazy-src="${esc(url.slice(7))}" title="${esc(T(m.label || 'Interactivo'))}" loading="lazy"></iframe>`;
+  } else if (url.startsWith('EMBED:')) {
     inner = `<iframe data-srcdoc="${url.slice(6)}" title="${esc(T(m.label || 'Interactivo'))}" loading="lazy"></iframe>`;
   } else if (/youtu\.?be/.test(url)) {
     const id = ytId(url);
@@ -40,7 +48,7 @@ function mediaHTML(m, ratio) {
     const cors = url.includes('res.cloudinary.com') || !/^https?:/.test(url) ? ' crossorigin="anonymous"' : '';
     inner = `<video data-src="${src}"${cors} muted loop playsinline preload="none"></video>${m.sound ? `<button class="m__sound" type="button" data-cursor-ui>${SOUND_OFF}<span>${tr('Sonido no', 'Sound off')}</span></button>` : ''}`;
   } else {
-    inner = `<img src="${opt(url, m.width ? 900 : 1800)}" alt="${esc(T(m.label || ''))}" loading="lazy" decoding="async" onerror="this.closest('.m').classList.add('is-broken')">`;
+    inner = `<img src="${m.bare ? url : opt(url, m.width ? 900 : 1800)}" alt="${esc(T(m.label || ''))}" loading="lazy" decoding="async" onerror="this.closest('.m').classList.add('is-broken')">`;
   }
   return `<figure class="${cls}" style="${style}" data-reveal>${badge}${inner}</figure>`;
 }
@@ -56,15 +64,54 @@ function blockHTML(b) {
   }
 }
 
+const probe = document.createElement('canvas'); probe.width = probe.height = 8;
+const pctx = probe.getContext('2d', { willReadFrequently: true });
+function litWhen(v, fn) {
+  const chk = () => {
+    if (!v.isConnected) return;
+    let ok = v.currentTime > 5;
+    if (!ok) try { pctx.drawImage(v, 0, 0, 8, 8); const d = pctx.getImageData(0, 0, 8, 8).data; let sum = 0; for (let i = 0; i < d.length; i += 4) sum += d[i] + d[i + 1] + d[i + 2]; ok = sum / 192 > 14; } catch { ok = true; }
+    if (ok) fn(); else setTimeout(chk, 180);
+  };
+  chk();
+}
+function mobileCase(root, p) {
+  const head = root.querySelector('.p__head'), intro = head.querySelector('.p__intro');
+  const hero = root.querySelector('.p > .m'), info = root.querySelector('.p__info');
+  const ps = [...intro.querySelectorAll(':scope > p')].filter(x => x.textContent.trim());
+  // La cabecera va justo debajo del título, a sangre
+  head.classList.add('pm__head');
+  head.after(hero);
+  hero.classList.add('pm__hero');
+  const facts = [[tr('Cliente', 'Client'), p.client], [tr('Rol', 'Role'), p.role], [tr('Fecha', 'Date'), p.date]].filter(f => f[1]);
+  const more = [...ps.slice(1).map(x => x.textContent), ...(info ? [...info.querySelectorAll(':scope > p')].map(x => x.textContent) : [])].filter(Boolean);
+  const html = `<div class="pm">
+    ${facts.length ? `<dl class="pm__facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
+    ${ps[0] ? `<p class="pm__lead">${esc(ps[0].textContent)}</p>` : ''}
+    ${more.length ? `<button type="button" class="pm__btn" data-fold aria-expanded="false" aria-controls="pm-more"><span>${tr('Leer el caso', 'Read the case')}</span><i></i></button>
+    <div class="pm__more" id="pm-more">${more.map(t => `<p>${esc(t)}</p>`).join('')}</div>` : ''}
+  </div>`;
+  hero.insertAdjacentHTML('afterend', html);
+  ps.forEach(x => x.remove());
+  info?.remove();
+  // Textos entre fotos: el titular y dos líneas; «+» para leer el resto
+  root.querySelectorAll('.p__hg.has-text, .p__cols, .print__t').forEach((g, i) => {
+    if (g.closest('.p__hg') && g.classList.contains('p__cols')) return;
+    g.classList.add('pm__fold');
+    g.id = `pm-f${i}`;
+    g.insertAdjacentHTML('beforeend', `<button type="button" class="pm__plus" data-fold aria-expanded="false" aria-controls="pm-f${i}"><i></i><span>${tr('Más', 'More')}</span></button>`);
+  });
+}
+
 export function mountProject(root, route) {
   const p = findProject(route.id);
   const siblings = PROJECTS[p.world];
   const next = siblings[(siblings.indexOf(p) + 1) % siblings.length];
 
-  // Carrete (horizontal) es la vista por defecto en escritorio; Página sigue a un clic.
-  // En el móvil, siempre Página
-  let layout = isNarrow() ? 'pagina' : 'carrete';
-  try { if (sessionStorage.getItem('p-layout2') === 'pagina') layout = 'pagina'; } catch {}
+  // v3 · ronda 4: Página es la vista por defecto; Carrete, a un clic (en escritorio se
+  // recuerda en la sesión). En el móvil, siempre Página
+  let layout = 'pagina';
+  try { if (!isNarrow() && sessionStorage.getItem('p-layout3') === 'carrete') layout = 'carrete'; } catch {}
   root.innerHTML = `
     <div class="ptrack" id="ptrack">
     <article class="p">
@@ -111,6 +158,20 @@ export function mountProject(root, route) {
     if (nx?.classList.contains('p__cols')) { g.append(nx); g.classList.add('has-text'); }
     else g.insertAdjacentHTML('beforeend', `<p class="p__hs" data-reveal>${esc([p.cat, p.client, p.date].filter(Boolean).join(' · '))}</p>`);
   });
+  // v3 · móvil: la imagen manda. Título corto, la cabecera a sangre, una ficha de tres
+  // datos y una sola línea de entrada; el resto del texto, plegado («Leer el caso»)
+  const narrow = isNarrow();
+  let pclose = null;
+  if (narrow) mobileCase(root, p);
+  if (false) { // v3 · ronda 4: la X va dentro del menú de abajo (main.js)
+    pclose = document.createElement('a');
+    pclose.className = 'pclose'; pclose.href = backHref(p.world);
+    pclose.setAttribute('aria-label', tr('Cerrar proyecto', 'Close project'));
+    pclose.innerHTML = `<svg viewBox="0 0 56 56" aria-hidden="true"><circle class="pclose__bg" cx="28" cy="28" r="25"/><circle class="pclose__ring" cx="28" cy="28" r="25" pathLength="1"/></svg><i></i><i></i><span>${tr('Cerrar', 'Close')}</span>`;
+    document.body.append(pclose);
+    requestAnimationFrame(() => pclose.classList.add('is-in'));
+  }
+  root.querySelectorAll('[data-premios]').forEach(el => premios(el, el.dataset.premios));
   const timers = [];
   const players = [];
 
@@ -120,8 +181,11 @@ export function mountProject(root, route) {
   if (hv && p.cover) {
     hero.classList.add('has-poster');
     hero.insertAdjacentHTML('afterbegin', `<img class="m__poster2" src="${opt(p.cover, 1600)}" alt="">`);
-    hv.addEventListener('playing', () => hero.classList.add('is-playing'), { once: true });
+    hv.addEventListener('playing', () => litWhen(hv, () => hero.classList.add('is-playing')), { once: true });
   }
+  // v3 · sin WebGL (móvil) cada vídeo se enseña cuando su fotograma ya tiene imagen:
+  // muchos empiezan en negro y se veía una caja negra
+  if (narrow) root.querySelectorAll('.m > video').forEach(v => v.addEventListener('playing', () => litWhen(v, () => v.parentElement.classList.add('is-lit')), { once: true }));
   // Velo: cada medio aparece cuando de verdad ha cargado. Y siempre con su encuadre
   // original: la caja toma la proporción real de la pieza (nada se recorta)
   root.querySelectorAll('.m').forEach(m => {
@@ -151,6 +215,8 @@ export function mountProject(root, route) {
       }
       const f = el.querySelector('iframe[data-srcdoc]');
       if (f) { f.srcdoc = EMBEDS[f.dataset.srcdoc]; delete f.dataset.srcdoc; }
+      const fl = el.querySelector('iframe[data-lazy-src]');
+      if (fl) { fl.src = fl.dataset.lazySrc; delete fl.dataset.lazySrc; }
       const y = el.querySelector('[data-yt]');
       if (y) startLoop(y, players, timers);
     } else {
@@ -176,9 +242,24 @@ export function mountProject(root, route) {
     }
   };
   root.addEventListener('click', onClick);
+  // Plegables del móvil: se abren con su altura real y avisan a las esquinas para que remidan
+  const onFold = e => {
+    const b = e.target.closest('[data-fold]');
+    if (!b) return;
+    const box = root.querySelector(`#${b.getAttribute('aria-controls')}`) || b.parentElement;
+    const open = b.getAttribute('aria-expanded') !== 'true';
+    b.setAttribute('aria-expanded', open);
+    box.classList.toggle('is-open', open);
+    if (box.classList.contains('pm__more')) {
+      const h = box.scrollHeight;
+      box.animate([{ height: open ? '0px' : `${h}px` }, { height: open ? `${h}px` : '0px' }], { duration: 520, easing: 'cubic-bezier(.16,1,.3,1)' }).finished.then(() => measure?.()).catch(() => {});
+    }
+    setTimeout(() => measure?.(), 60);
+  };
+  root.addEventListener('click', onFold);
 
   // Progreso y salto al siguiente proyecto
-  const slot = setBarSlot(`<a class="bar__back" href="#/${p.world}" data-cursor-ui>× ${tr('Cerrar', 'Close')}</a>
+  const slot = setBarSlot(`<a class="bar__back" href="${backHref(p.world)}" data-cursor-ui>× ${tr('Cerrar', 'Close')}</a>
     <div class="switch switch--p" role="group" aria-label="${tr('Vista del proyecto', 'Project view')}">
       <button type="button" data-layout="carrete" data-cursor-ui>${tr('Carrete', 'Reel')}</button>
       <button type="button" data-layout="pagina" data-cursor-ui>${tr('Página', 'Page')}</button>
@@ -209,7 +290,7 @@ export function mountProject(root, route) {
     let anchor = null;
     if (keep) { const c = root.clientWidth / 2, ch = root.clientHeight / 2; anchor = medias.map(m => { const r = m.getBoundingClientRect(); return { m, d: layout === 'carrete' ? Math.abs(r.left + r.width / 2 - c) : Math.abs(r.top + r.height / 2 - ch) }; }).sort((a, b) => a.d - b.d)[0]?.m; }
     layout = l;
-    try { sessionStorage.setItem('p-layout2', l); } catch {}
+    try { sessionStorage.setItem('p-layout3', l); } catch {}
     root.dataset.layout = l;
     slot.querySelectorAll('[data-layout]').forEach(b => { b.classList.toggle('is-active', b.dataset.layout === l); b.setAttribute('aria-pressed', b.dataset.layout === l); });
     track.style.transform = ''; art.style.transform = '';
@@ -271,6 +352,7 @@ export function mountProject(root, route) {
     bend.update(sv, 'y', dt);
     if (Math.abs(sv) > .08) fxHide();
     map.update();
+    if (pclose) pclose.style.setProperty('--pr', (max > 0 ? clamp(y / max, 0, 1) : 0).toFixed(4));
     const start = nextEl.offsetTop - root.clientHeight;
     const q = clamp((y - start) / (nextEl.offsetHeight - root.clientHeight * .0 - 1), 0, 1);
     const pull = clamp((y - start) / Math.max(1, max - start), 0, 1);
@@ -289,6 +371,8 @@ export function mountProject(root, route) {
 
   return () => {
     stop();
+    pclose?.remove();
+    root.removeEventListener('click', onFold);
     clearTimeout(sheetT);
     flow?.destroy(); smooth.destroy?.(); ro.disconnect(); bend.destroy();
     removeEventListener('keydown', onKey); removeEventListener('resize', onResize);

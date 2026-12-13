@@ -25,13 +25,14 @@ const ICONS = {
   ordenar: '<path d="M4.500 12a7.500 7.500 0 1 0 2.200-5.300"/><path d="M4.500 3.500v4h4"/>',
   salir: '<path d="M6 6l12 12M18 6L6 18"/>',
   rotulador: '<path d="M15 4l5 5-9.500 9.500H5.500V13.500z"/><path d="M13 6l5 5"/><path d="M4 21h8"/>',
+  lapiz: '<path d="M16 3h3v3h-3zM13 6h3v3h-3zM10 9h3v3h-3zM7 12h3v3H7zM4 15h3v3H4zM4 18h3v3H4z"/>',
   sello: '<path d="M9.500 3.500h5v5.500l2.500 3h-10l2.500-3z"/><path d="M5 14.500h14v3H5zM6.500 20.500h11"/>',
   disaster: '<path d="M12 2.500l1.600 5.600 4.900-3.200-2.400 5.300 5.600.600-5 2.600 3.600 4.400-5.500-1.400-.400 5.800L12 16.900l-2.400 5.300-.400-5.800-5.500 1.400 3.600-4.400-5-2.600 5.600-.600-2.400-5.300 4.900 3.200z"/>',
 };
-const TOOLS = ['martillo', 'cuter', 'spray', 'negativo', 'rotulador', 'sello'];
+const TOOLS = ['martillo', 'cuter', 'lapiz', 'spray', 'negativo', 'sello']; // v3: + lápiz de píxel, sin rotulador
 const LABELS = {
   martillo: ['Martillo', 'Hammer'], cuter: ['Cúter', 'Cutter'], spray: ['Spray', 'Spray'], negativo: ['Negativo', 'Negative'],
-  rotulador: ['Rotulador', 'Marker'], sello: ['Sello', 'Stamp'],
+  rotulador: ['Rotulador', 'Marker'], sello: ['Sello', 'Stamp'], lapiz: ['Lápiz de píxel', 'Pixel pencil'],
   gravedad: ['Gravedad', 'Gravity'], ordenar: ['Ordenar', 'Tidy up'], salir: ['Salir', 'Exit'],
 };
 const LABEL = k => tr(...LABELS[k]);
@@ -414,6 +415,29 @@ function sprayAt(x, y) {
   if (Math.random() < .05) drips.push({ x: x + rnd(-6, 6), y: y + 7, v: rnd(70, 170), w: rnd(1.8, 3.6), life: rnd(.9, 2.4) });
   if (sprayC % 7 === 0) sound.psst();
 }
+// v3 · Lápiz de píxel (como el garabato de pricharielp.space): línea dentada, sin
+// suavizado, píxel a píxel sobre una rejilla. Va en el lienzo de «diferencia» del spray, así
+// que sale invertido: negro sobre papel, blanco sobre tinta y del color contrario en las fotos
+let lastPx = null;
+const PXC = () => (innerWidth < 820 ? 3 : 2);
+function pixelTo(x, y) {
+  const c = PXC(), gx = Math.round(x / c), gy = Math.round(y / c);
+  px.fillStyle = '#fff';
+  if (!lastPx) { px.fillRect(gx * c, gy * c, c, c); lastPx = [gx, gy]; marks++; return; }
+  let [x0, y0] = lastPx;
+  const dx = Math.abs(gx - x0), dy = -Math.abs(gy - y0), sx = x0 < gx ? 1 : -1, sy = y0 < gy ? 1 : -1;
+  let err = dx + dy, n = 0;
+  // Bresenham: escalones limpios, sin antialias
+  for (;;) {
+    px.fillRect(x0 * c, y0 * c, c, c);
+    if (x0 === gx && y0 === gy) break;
+    const e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x0 += sx; }
+    if (e2 <= dx) { err += dx; y0 += sy; }
+    if (++n > 4000) break;
+  }
+  lastPx = [gx, gy]; marks++;
+}
 // Rotulador: tachón negro con canto irregular (tres pasadas desplazadas)
 function markerTo(x, y) {
   if (!lastInk) { lastInk = [x, y]; return; }
@@ -497,6 +521,7 @@ function down(e) {
   if (tool === 'martillo') smash(ptr.x, ptr.y);
   else if (tool === 'cuter') { cut = [ptr.x, ptr.y]; layer.classList.add('is-cutting'); lineEl.setAttribute('x1', ptr.x); lineEl.setAttribute('y1', ptr.y); lineEl.setAttribute('x2', ptr.x); lineEl.setAttribute('y2', ptr.y); }
   else if (tool === 'spray') sprayAt(ptr.x, ptr.y);
+  else if (tool === 'lapiz') { lastPx = null; pixelTo(ptr.x, ptr.y); sound.tick(); }
   else if (tool === 'negativo') { lastBrush = null; brushAt(ptr.x, ptr.y); sound.tick(); }
   else if (tool === 'rotulador') { lastInk = null; ix.fillStyle = 'rgba(12,12,12,.9)'; ix.beginPath(); ix.arc(ptr.x, ptr.y, 7.5, 0, 6.3); ix.fill(); marks++; markerTo(ptr.x, ptr.y); sound.tick(); }
   else if (tool === 'sello') stampAt(ptr.x, ptr.y);
@@ -509,6 +534,7 @@ function move(e) {
   if (!ptr.down) return;
   if (tool === 'cuter' && cut) { lineEl.setAttribute('x2', ptr.x); lineEl.setAttribute('y2', ptr.y); }
   else if (tool === 'rotulador') markerTo(ptr.x, ptr.y);
+  else if (tool === 'lapiz') pixelTo(ptr.x, ptr.y);
   else if (tool === 'spray' || tool === 'negativo') {
     const f = { spray: sprayAt, negativo: brushAt }[tool];
     const d = Math.hypot(ptr.x - lx, ptr.y - ly), n = Math.max(1, Math.round(d / 7));

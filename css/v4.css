@@ -231,3 +231,9 @@ body[data-route='home']:not(.menu-open) .cursor, body[data-route='home'] .cursor
 @keyframes peekPiece { from { opacity: 0; transform: translateY(14px); } }
 body[data-route='home'] { --glass: rgb(243 242 238 / .11); --drop-bg: rgb(255 255 255 / .024); }
 .is-night body[data-route='home'] { --glass: rgb(26 26 25 / .11); --drop-bg: rgb(255 255 255 / .008); }
+
+/* Piezas con transparencia: sin fondo y fuera del lienzo WebGL */
+.m.m--bare, .m.m--bare.is-in { background: none; border-radius: 0; }
+.is-night .m.m--bare { background: #dfdad3; border-radius: var(--r); }
+/* Premios de Doritos en el móvil: la clasificación se apila bajo el premio, así que la caja crece con ella */
+@media (max-width: 819px) { .m:has(> .m__premios) { aspect-ratio: auto !important; height: auto; } }

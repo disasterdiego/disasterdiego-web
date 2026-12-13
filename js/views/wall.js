@@ -3,7 +3,7 @@
 // se estira hacia fuera (un poco en reposo, mucho más al moverse): js/warp.js.
 // Al pasar el ratón, la foto se desenfoca y se mueve como un líquido justo bajo el cursor.
 import { PROJECTS } from '../data.js';
-import { setCursorLabel } from '../main.js';
+import { setCursorLabel, carryTo } from '../main.js';
 import { getGL, program, texture, loadImage, ticker, damp, wrap, clamp, dpr, opt, esc, seeded, isNarrow, bindDrag, reduced, EDGE, NOISE, queueUpload } from '../lib.js';
 import { edgeAmt, unwarpN } from '../warp.js';
 
@@ -205,7 +205,7 @@ export function mountWall(root, { row = false, index } = {}) {
       const dx = X - d.px, dy = Y - d.py;
       const c = Math.cos(-d.c.rot), s = Math.sin(-d.c.rot);
       const lx = dx * c - dy * s, ly = dx * s + dy * c;
-      if (Math.abs(lx) < d.w / 2 && Math.abs(ly) < d.h / 2) return { c: d.c, lx: lx / (d.w / 2), ly: ly / (d.h / 2) };
+      if (Math.abs(lx) < d.w / 2 && Math.abs(ly) < d.h / 2) return { c: d.c, lx: lx / (d.w / 2), ly: ly / (d.h / 2), r: { left: b.left + W / 2 + d.px - d.w / 2, top: b.top + H / 2 + d.py - d.h / 2, width: d.w, height: d.h } };
     }
     return null;
   };
@@ -227,7 +227,8 @@ export function mountWall(root, { row = false, index } = {}) {
     onTap: e => {
       fishT = 0;
       const h = hit(e.clientX, e.clientY);
-      if (h) location.hash = `#/p/${list[h.c.i].id}`;
+      // v3: la portada que tocas viaja hasta la cabecera del proyecto
+      if (h) carryTo(`#/p/${list[h.c.i].id}`, h.r, opt(list[h.c.i].cover, 900));
     },
   });
 
@@ -285,7 +286,7 @@ export function mountWall(root, { row = false, index } = {}) {
     }
     drawn.sort((a, b) => b.dist - a.dist);
 
-    const h = mouse && !dragging ? hit(mouse.x, mouse.y) : null;
+    const h = mouse && !dragging && !document.body.classList.contains('layer-open') ? hit(mouse.x, mouse.y) : null; // v3: con un proyecto encima, el muro no responde
     const next = h ? h.c : null;
     if (next !== hovered) {
       hovered = next;

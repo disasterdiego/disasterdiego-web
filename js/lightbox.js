@@ -5,9 +5,11 @@
 // · Orden: primero la que tocaste; a la derecha, el carrusel desde la primera.
 // · Design añade la ficha del post (título, descripción, herramientas) y las miniaturas
 //   de todo el carrusel para saltar a cualquiera.
-// Se pasa con flechas, rueda, dedo o miniaturas; se cierra con ×, Esc o deslizando abajo.
+// Se pasa con flechas, rueda, dedo o miniaturas; se cierra con ×, Esc, tocando fuera de la
+// imagen, con el botón/gesto Atrás del navegador o deslizando hacia abajo (la pieza sigue al dedo).
 import { opt, esc, reduced, isNarrow } from './lib.js';
 import { tr } from './i18n.js';
+import { setCursorLabel } from './main.js';
 
 const isVideo = u => u.endsWith('.mp4') || u.includes('/video/upload/');
 const thumbOf = (u, w) => (isVideo(u) ? u.replace(/\.mp4$/i, '.jpg') : opt(u, w));
@@ -15,7 +17,10 @@ const pad = n => String(n).padStart(2, '0');
 const EASE = 'cubic-bezier(.2,.8,.2,1)';
 
 let el = null;
+// Navegación nativa: abrir el visor añade un paso al historial; Atrás lo cierra
+let pushed = false, current = null;
 const build = () => {
+  addEventListener('popstate', () => { if (pushed) { pushed = false; current?.(true); } });
   el = document.createElement('div');
   el.className = 'lb';
   el.hidden = true;
@@ -88,6 +93,7 @@ export function openLightbox(o) {
 
   el.hidden = false;
   document.body.classList.add('lb-open');
+  if (!pushed) { try { history.pushState({ lb: 1 }, '', location.href); pushed = true; } catch {} }
   fitAll();
   const W = () => Math.max(1, track.clientWidth);
   track.scrollLeft = 0;
@@ -125,10 +131,14 @@ export function openLightbox(o) {
     return m.animate(back ? [b, a] : [a, b], { duration: back ? 520 : 760, easing: back ? 'cubic-bezier(.4,0,.2,1)' : EASE, fill: back ? 'forwards' : 'none' });
   };
   const chrome = () => el.querySelectorAll('.lb__top, .lb__bottom, .lb__arrow, .lb__info');
-  const close = () => {
+  // fromHistory: ya se ha retrocedido (Atrás); ext: cierre desde fuera (cambio de página), sin tocar el historial
+  const close = (fromHistory, ext) => {
     if (!open) return;
     open = false;
+    current = null;
+    if (!fromHistory && pushed) { pushed = false; if (!ext) history.back(); }
     document.body.classList.remove('lb-open');
+    setCursorLabel('');
     off();
     const done = () => { el.hidden = true; vids.forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); }); track.innerHTML = ''; thumbs.innerHTML = ''; restoreSrc(); };
     const m = slides[curJ]?.querySelector('.lb__m');
@@ -150,12 +160,37 @@ export function openLightbox(o) {
     if (e.target.closest('.lb__x')) close();
     else if (e.target.closest('.lb__arrow--l')) step(-1);
     else if (e.target.closest('.lb__arrow--r')) step(1);
-    else if (e.target.closest('.lb__next')) { const nx = o.next; open = false; off(); restoreSrc(); nx.open(); }
+    else if (e.target.closest('.lb__next')) { const nx = o.next; open = false; current = null; off(); restoreSrc(); nx.open(); }
+    else if (outside(e.target) && performance.now() - swiped > 350) close();
   };
+  // Fuera = todo lo que no es la pieza, la ficha, los botones ni las miniaturas
+  const outside = t => !t.closest('.lb__m, .lb__info, .lb__name, .lb__c, .lb__desc, .lb__thumbs, .lb__dots, button, a, video');
+  const onOver = e => setCursorLabel(open && outside(e.target) ? tr('Cerrar', 'Close') : '');
   const onKey = e => { if (e.key === 'Escape') close(); if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); };
-  const onStart = e => { sy = e.touches[0].clientY; };
-  const onMove = e => { if (sy === null) return; const dy = e.touches[0].clientY - sy; if (dy > 0) track.style.transform = `translateY(${dy * .5}px) scale(${1 - Math.min(dy, 300) / 1500})`; };
-  const onEnd = e => { const dy = (e.changedTouches[0]?.clientY ?? 0) - (sy ?? 0); sy = null; track.style.transform = ''; if (dy > 110) close(); };
+  let sx = 0, st = 0, vert = null, swiped = 0;
+  const onStart = e => { if (e.touches.length !== 1 || e.target.closest('.lb__thumbs, .lb__info')) { sy = null; return; } sy = e.touches[0].clientY; sx = e.touches[0].clientX; st = performance.now(); vert = null; };
+  const onMove = e => {
+    if (sy === null) return;
+    const dy = e.touches[0].clientY - sy, dx = e.touches[0].clientX - sx;
+    if (vert === null && Math.hypot(dx, dy) > 10) vert = Math.abs(dy) > Math.abs(dx) * 1.2 && dy > 0;
+    if (!vert) return;
+    const d = Math.max(0, dy);
+    track.style.transition = 'none';
+    track.style.transform = `translate(${dx * .35}px, ${d}px) scale(${1 - Math.min(d, 400) / 1600})`;
+    el.style.setProperty('--lbf', String(1 - Math.min(1, d / 420)));
+  };
+  const onEnd = e => {
+    if (sy === null) return;
+    const dy = (e.changedTouches[0]?.clientY ?? 0) - sy, v = dy / Math.max(1, performance.now() - st);
+    const was = vert; sy = null; vert = null;
+    if (!was) return;
+    swiped = performance.now();
+    el.style.removeProperty('--lbf');
+    if (dy > 110 || v > .6) { track.style.transition = ''; track.style.transform = ''; close(); return; }
+    track.style.transition = 'transform .38s cubic-bezier(.2,.8,.2,1)';
+    track.style.transform = '';
+    setTimeout(() => { track.style.transition = ''; }, 400);
+  };
   let wl = 0;
   const onWheel = e => {
     if (e.target.closest('.lb__thumbs')) return;
@@ -164,6 +199,7 @@ export function openLightbox(o) {
   const onResize = () => { fitAll(); goJ(curJ, true); };
   track.addEventListener('scroll', sync, { passive: true });
   el.addEventListener('click', onClick);
+  el.addEventListener('pointerover', onOver);
   addEventListener('keydown', onKey);
   addEventListener('resize', onResize, { passive: true });
   el.addEventListener('touchstart', onStart, { passive: true });
@@ -173,6 +209,7 @@ export function openLightbox(o) {
   function off() {
     track.removeEventListener('scroll', sync);
     el.removeEventListener('click', onClick);
+    el.removeEventListener('pointerover', onOver);
     removeEventListener('keydown', onKey);
     removeEventListener('resize', onResize);
     el.removeEventListener('touchstart', onStart);
@@ -184,10 +221,11 @@ export function openLightbox(o) {
   // Apertura: el fondo entra y la pieza tocada crece desde su sitio, ya entera
   const first = slides[0]?.querySelector('.lb__m');
   const hiRes = () => track.querySelectorAll('img[data-hi]').forEach(im => { if (im.src !== im.dataset.hi) { const pre = new Image(); pre.onload = () => { im.src = im.dataset.hi; }; pre.src = im.dataset.hi; } });
-  if (reduced) { hiRes(); return { close }; }
+  if (reduced) { current = close; hiRes(); return { close }; }
   const bg = getComputedStyle(el).backgroundColor;
   el.animate([{ backgroundColor: 'rgba(0,0,0,0)' }, { backgroundColor: bg }], { duration: 460, easing: 'ease-out' });
   chrome().forEach(x => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 480, delay: 260, fill: 'backwards', easing: 'ease-out' }));
+  current = close;
   const r0 = src?.getBoundingClientRect();
   const fly = () => {
     fitOne(slides[0], 0);
@@ -208,5 +246,5 @@ export function openLightbox(o) {
 
 // Cierra el visor si está abierto (al cambiar de página)
 export function closeLightbox() {
-  if (el && !el.hidden) el.querySelector('.lb__x').click();
+  if (el && !el.hidden && current) current(false, true);
 }

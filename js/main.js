@@ -2,6 +2,7 @@ import { SOCIALS, WORLDS, PROJECTS, DESIGN, CONTENT, findProject } from './data.
 import { ticker, lerp, damp, finePointer, reduced, esc, opt } from './lib.js';
 import { initFx, fxHide } from './fx.js';
 import { runIntro } from './intro.js';
+import { runIntroNueva } from './intro2.js';
 import { initScan } from './scan.js';
 import { sound } from './sound.js';
 import { onCursorChange, glassMap } from './cursor-mode.js';
@@ -222,6 +223,7 @@ function parse() {
 }
 
 const MOUNT = { home: mountHome, advertising: mountAdvertising, design: mountDesign, content: mountContent, about: mountAbout, project: mountProject, lab: mountLab, puntos: mountPoints, cabeza: mountCabeza, foco: mountFoco };
+const QS3 = new URLSearchParams(location.search);
 // Design, Content y About del Lab: nombre de ruta → título; la función se llama mount + Nombre
 const R5 = {
   design: { fuelle: 'Fuelle', taco: 'Taco de pósters', pegada: 'Muro de pegada', riso: 'Risografía', globo: 'Globo', rejilla: 'Rejilla elástica', folio: 'Folioscopio', orbita2: 'Órbita 2', corte: 'Mesa de corte', feed: 'Feed que estalla' },
@@ -337,6 +339,7 @@ onLang(() => {
   syncLang();
   clock();
   if (!currentKey && currentKey !== '') return;
+  if (sheetOn) { const y2 = sheetView.scrollTop; sheetDestroy?.(); sheetView.innerHTML = ''; try { sheetDestroy = mountProject(sheetView, parse()); } catch (err) { console.error(err); } requestAnimationFrame(() => { sheetView.scrollTop = y2; }); return; }
   const route = parse(), y = view.scrollTop;
   try { swap(route); } catch (err) { console.error(err); }
   requestAnimationFrame(() => { view.scrollTop = y; });
@@ -409,16 +412,163 @@ async function carryNav(route, c) {
   } else view.classList.remove('is-carrying');
   el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }).finished.then(() => el.remove()).catch(() => el.remove());
 }
+// ---------- Prueba v3 · el proyecto se abre en una capa encima ----------
+// La página de la que vienes no se desmonta: se queda detrás, desenfocada, y al cerrar vuelves
+// exactamente al mismo sitio. El proyecto sube desde abajo como una página y al cerrar baja.
+// En el móvil también se cierra deslizando hacia abajo desde arriba del todo, como en iOS.
+const sheet = document.createElement('div');
+sheet.className = 'layer'; sheet.id = 'layer';
+sheet.innerHTML = `<div class="layer__scrim"></div>
+  <div class="layer__win">
+    <div class="layer__top"><button type="button" class="layer__pick" data-cursor-ui aria-expanded="false"><span class="layer__n"></span><b class="layer__t"></b><i class="layer__caret" aria-hidden="true"></i></button><div class="layer__list" role="menu"></div><span class="layer__lay"><button type="button" data-l="carrete" data-cursor-ui>Carrete</button><button type="button" data-l="pagina" data-cursor-ui>Página</button></span><span class="layer__k">ESC</span><button type="button" class="layer__x" data-cursor-ui aria-label="Cerrar"><i></i><i></i></button></div>
+    <main class="view view--project layer__view" tabindex="-1"></main>
+  </div>`;
+view.after(sheet);
+const sheetView = sheet.querySelector('.layer__view'), sheetWin = sheet.querySelector('.layer__win');
+let sheetOn = false, sheetDestroy = null, under = null, currentHash = location.hash;
+export const backHref = world => (sheetOn && under ? under.hash || '#/' : `#/${world}`);
+const activeWorld = name => (name === 'project' || ADV.has(name) ? 'advertising' : WORLD_OF[name] || name);
+const markWorld = name => document.querySelectorAll('[data-world]').forEach(n => n.classList.toggle('is-active', n.dataset.world === activeWorld(name)));
+const sheetHead = route => {
+  const p = findProject(route.id), l = PROJECTS[p.world] || [];
+  sheet.querySelector('.layer__list').innerHTML = l.map((q, i) => `<a role="menuitem" href="#/p/${q.id}" class="${q === p ? 'is-on' : ''}" data-cursor-ui><span>${String(i + 1).padStart(2, '0')}</span>${esc(q.title)}</a>`).join('');
+  sheet.querySelector('.layer__n').textContent = `${String(l.indexOf(p) + 1).padStart(2, '0')}/${String(l.length).padStart(2, '0')}`;
+  sheet.querySelector('.layer__t').textContent = p.title;
+};
+const EASE = 'cubic-bezier(.22,1,.36,1)';
+// Ronda 3: la página del proyecto sube desde abajo, ya entera (la cabecera trae su portada
+// puesta, así que aunque el vídeo tarde nunca se ve un hueco). El contenido va un poco por
+// detrás de la ventana, como si la ventana lo fuera destapando.
+const RISE = 'cubic-bezier(.16,1,.3,1)', DROP = 'cubic-bezier(.55,0,.75,.2)';
+async function openSheet(route) {
+  const slot = $('bar-slot');
+  under = { key: currentKey, hash: currentHash, name: document.body.dataset.route, title: document.title, slot: [...slot.childNodes], hadSlot: $('bar').classList.contains('has-slot') };
+  fxHide(); setCursorLabel('');
+  slot.replaceChildren();
+  sheetOn = true;
+  view.inert = true;
+  sheetHead(route);
+  sheetView.className = 'view view--project layer__view';
+  sheetView.scrollTop = 0;
+  document.body.dataset.route = 'project';
+  document.title = `${route.title} — disasterdiego`;
+  markWorld('project');
+  sheet.classList.add('is-on', 'is-ready');
+  try { sheetDestroy = mountProject(sheetView, route); } catch (err) { console.error(err); }
+  // La cabecera ya visible (sin desenfoque de entrada): sube con la página
+  const hero = sheetView.querySelector('.p > .m');
+  if (hero) { hero.style.transition = 'none'; hero.classList.add('is-in'); setTimeout(() => { hero.style.transition = ''; }, 400); }
+  document.body.classList.add('layer-open');
+  requestAnimationFrame(() => sheet.classList.add('is-in'));
+  currentKey = route.key;
+  if (reduced) return;
+  const h = sheetWin.offsetHeight + 40;
+  sheetView.animate([{ transform: `translateY(${-h * .38}px)` }, { transform: 'none' }], { duration: 980, easing: RISE });
+  sheet.querySelector('.layer__top').animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 420, easing: EASE, fill: 'backwards' });
+  await sheetWin.animate([{ transform: `translateY(${h}px)`, borderRadius: '28px' }, { transform: 'none', borderRadius: '' }], { duration: 980, easing: RISE }).finished.catch(() => {});
+}
+async function swapSheet(route) {
+  if (!reduced) await sheetView.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-14px)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
+  sheetDestroy?.(); sheetDestroy = null;
+  sheetView.innerHTML = ''; sheetView.scrollTop = 0;
+  sheetHead(route);
+  document.title = `${route.title} — disasterdiego`;
+  try { sheetDestroy = mountProject(sheetView, route); } catch (err) { console.error(err); }
+  sheetView.getAnimations().forEach(a => a.cancel());
+  currentKey = route.key;
+  if (!reduced) await sheetView.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: EASE }).finished.catch(() => {});
+}
+async function closeSheet(instant, how) {
+  if (!instant && !reduced) {
+    sheet.classList.remove('is-in');
+    document.body.classList.remove('layer-open');
+    const h = sheetWin.offsetHeight + 40, from = sheetWin.style.transform || 'none';
+    const swipe = how === 'swipe';
+    if (!swipe) sheetView.animate([{ transform: 'none' }, { transform: `translateY(${-h * .25}px)` }], { duration: 560, easing: DROP, fill: 'forwards' });
+    await sheetWin.animate([{ transform: from }, { transform: `translateY(${h}px)` }], { duration: swipe ? 380 : 560, easing: swipe ? 'cubic-bezier(.3,.7,.4,1)' : DROP, fill: 'forwards' }).finished.catch(() => {});
+  }
+  sheetDestroy?.(); sheetDestroy = null;
+  sheetView.innerHTML = '';
+  sheetWin.getAnimations().forEach(a => a.cancel()); sheetView.getAnimations().forEach(a => a.cancel());
+  sheetWin.style.transform = '';
+  sheet.classList.remove('is-ready', 'is-in', 'is-on');
+  document.body.classList.remove('layer-open');
+  const slot = $('bar-slot');
+  slot.replaceChildren(...under.slot);
+  $('bar').classList.toggle('has-slot', under.hadSlot);
+  document.body.dataset.route = under.name;
+  document.title = under.title;
+  markWorld(under.name);
+  view.inert = false;
+  currentKey = under.key;
+  sheetOn = false; under = null;
+  view.focus({ preventScroll: true });
+}
+// Móvil: deslizar hacia abajo desde arriba del todo cierra la hoja (como en iOS)
+{
+  let y0 = null, t0 = 0, dy = 0, pulling = false;
+  sheetView.addEventListener('touchstart', e => { if (sheetView.scrollTop <= 0 && e.touches.length === 1) { y0 = e.touches[0].clientY; t0 = performance.now(); dy = 0; pulling = false; } else y0 = null; }, { passive: true });
+  sheetView.addEventListener('touchmove', e => {
+    if (y0 === null) return;
+    dy = e.touches[0].clientY - y0;
+    if (!pulling && dy > 8 && sheetView.scrollTop <= 0) pulling = true;
+    if (!pulling) { if (dy < 0) y0 = null; return; }
+    e.preventDefault();
+    const d = Math.max(0, dy);
+    sheetWin.style.transform = `translateY(${d}px)`;
+    sheet.querySelector('.layer__scrim').style.opacity = String(1 - Math.min(1, d / 500));
+  }, { passive: false });
+  sheetView.addEventListener('touchend', () => {
+    if (y0 === null || !pulling) { y0 = null; return; }
+    const v = dy / Math.max(1, performance.now() - t0);
+    sheet.querySelector('.layer__scrim').style.opacity = '';
+    y0 = null; pulling = false;
+    if (dy > 120 || v > .55) { closeHow = 'swipe'; location.hash = under?.hash || '#/'; }
+    else sheetWin.animate([{ transform: sheetWin.style.transform }, { transform: 'translateY(0)' }], { duration: 380, easing: EASE }).finished.then(() => { sheetWin.style.transform = ''; }).catch(() => {});
+  });
+}
+let closeHow = '';
+// Carrete / Página dentro de la ventana: reenvía al conmutador del proyecto (que queda oculto)
+const syncLay = () => { const on = document.querySelector('#bar-slot .switch--p .is-active')?.dataset.layout; sheet.querySelectorAll('.layer__lay button').forEach(b => b.classList.toggle('is-active', b.dataset.l === on)); };
+sheet.querySelector('.layer__lay').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelector(`#bar-slot [data-layout="${b.dataset.l}"]`)?.click(); setTimeout(syncLay, 30); });
+new MutationObserver(syncLay).observe($('bar-slot'), { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
+// Ronda 4: la pastilla «01/07 · Proyecto» abre la lista para saltar a otro sin salir
+const pick = sheet.querySelector('.layer__pick'), setPick = on => { sheet.classList.toggle('is-picking', on); pick.setAttribute('aria-expanded', on); };
+pick.addEventListener('click', () => setPick(!sheet.classList.contains('is-picking')));
+sheet.querySelector('.layer__list').addEventListener('click', e => { if (e.target.closest('a')) setPick(false); });
+addEventListener('pointerdown', e => { if (!e.target.closest?.('.layer__pick, .layer__list')) setPick(false); }, { passive: true });
+addEventListener('hashchange', () => setPick(false));
+// Móvil: la X para cerrar va dentro del menú de abajo, a la derecha
+const navX = document.createElement('button');
+navX.type = 'button'; navX.className = 'nav__x'; navX.setAttribute('aria-label', tr('Cerrar proyecto', 'Close project'));
+navX.innerHTML = '<i></i><i></i>';
+$('bar').append(navX);
+navX.addEventListener('click', () => { const w = findProject(parse().id)?.world || 'advertising'; location.hash = backHref(w); });
+sheet.querySelector('.layer__x').addEventListener('click', () => { if (sheetOn) location.hash = under.hash || '#/'; });
+sheet.querySelector('.layer__scrim').addEventListener('click', () => { if (sheetOn) location.hash = under.hash || '#/'; });
+addEventListener('keydown', e => { if (e.key === 'Escape' && sheetOn && !document.body.classList.contains('lb-open')) location.hash = under.hash || '#/'; });
+
 async function navigate() {
   const route = parse();
-  if (route.key === currentKey) return;
+  if (route.key === currentKey) { currentHash = location.hash; return; }
   if (busy) { queued = true; return; }
   busy = true;
   sound.shutter();
+  const done = () => { currentHash = location.hash; busy = false; if (queued) { queued = false; navigate(); } };
+  // Capas: abrir, cambiar de proyecto dentro, cerrar volviendo atrás o salir a otra sección
+  if (route.name === 'project' && !sheetOn && currentKey !== null && document.body.dataset.route !== 'project') {
+    carry = null;
+    await openSheet(route);
+    done(); return;
+  }
+  if (sheetOn && route.name === 'project') { carry = null; await swapSheet(route); done(); return; }
+  if (sheetOn && route.key === under.key) { carry = null; const h = closeHow; closeHow = ''; await closeSheet(false, h); done(); return; }
+  if (sheetOn) await closeSheet(true);
   if (carry && route.name === 'project') {
     const c = carry; carry = null;
     await carryNav(route, c);
     view.focus({ preventScroll: true });
+    currentHash = location.hash;
     busy = false;
     if (queued) { queued = false; navigate(); }
     return;
@@ -430,6 +580,7 @@ async function navigate() {
   setTimeout(() => view.classList.remove('is-entering'), 520);
   await iris(1, 0, 440);
   view.focus({ preventScroll: true });
+  currentHash = location.hash;
   busy = false;
   if (queued) { queued = false; navigate(); }
 }
@@ -446,8 +597,17 @@ async function boot() {
   await Promise.race([document.fonts.load("400 40px 'Syne Mono'").catch(() => {}), wait(seen ? 500 : 250)]);
   // Sin cursor durante toda la carga (estropeaba la animación)
   document.body.classList.add('is-intro');
-  await runIntro({
-    quick: seen,
+  // v3 · ronda 3: la original rehecha y más rápida (?intro=nueva, por defecto) y la de antes
+  // (?intro=original) para comparar. Si eliges una en el panel, se ve entera siempre.
+  const INTROS = { nueva: runIntroNueva, original: runIntro };
+  const iq = QS3.get('intro');
+  const which = INTROS[iq] ? iq : 'nueva';
+  const t0 = performance.now();
+  await INTROS[which]({
+    quick: iq === 'quick' || (seen && !INTROS[iq]),
+    model: 'cara',
+    target: () => document.querySelector('#view .bxf')?.getBoundingClientRect(),
+    ready: () => !document.querySelector('#view .rl') || document.querySelector('#view .rl.is-ready') || performance.now() - t0 > 9000,
     mount() { swap(parse()); initFx($('fx')); },
     open() {
       document.body.classList.remove('is-loading');

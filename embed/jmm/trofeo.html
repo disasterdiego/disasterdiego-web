@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JMM · trofeo interactivo</title><style>
+html,body{margin:0;height:100%;background:#111;overflow:hidden}.m{position:relative;width:100%;height:100%}
+@font-face{font-family:JMM;src:url(bc.woff) format('woff');font-display:block}
+.t3{aspect-ratio:16/9;background:#111;touch-action:pan-y}
+.t3 i{position:absolute;top:0;bottom:0;width:50%;background:url(papel_negro.webp) center/cover}.t3 i+i{left:50%;background-image:url(papel_blanco.webp)}
+.cue{position:absolute;z-index:3;pointer-events:none;left:0;width:50%;bottom:3.2%;text-align:center;color:#f3f0e8;font:clamp(19px,2.1vw,38px)/1 JMM,sans-serif;letter-spacing:.005em}
+.cue+.cue{left:50%;color:#15171c}
+.cue svg{display:block;width:min(46%,330px);margin:0 auto .02em;overflow:visible}
+.cue path{fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.cue .hd{fill:#fff;stroke:#111;stroke-width:2.4;animation:hd 3.4s cubic-bezier(.6,0,.3,1) infinite;offset-path:path('M34 20Q150 66 266 20');offset-rotate:0deg;transition:opacity .5s}
+.cue .ok{stroke-width:2.4;opacity:0;transform-origin:150px 43px;animation:ok 3.4s linear infinite}
+@keyframes hd{0%,8%{offset-distance:18%}46%,54%{offset-distance:82%}92%,100%{offset-distance:18%}}
+.used .hd{opacity:0;animation-play-state:paused}
+.t3.cj{background:#fcd914;overflow:hidden}
+.cj .tp{position:absolute;inset:0;display:flex;align-items:center;white-space:pre;font:25vw/1 JMM,sans-serif;color:#de5c12;will-change:transform}
+.cj .cue{left:auto;right:2%;width:26%;bottom:5%;color:#15171c}.cj .cue svg{width:min(74%,330px)}
+@media(max-width:700px){.t3{aspect-ratio:4/7}.t3 i{width:100%;height:50%;bottom:auto}.t3 i+i{left:0;top:50%}.cue{width:100%;bottom:51.5%}.cue+.cue{left:0;bottom:1.5%}.t3.cj{aspect-ratio:4/5.5}.cj .cue{bottom:2%;width:100%;right:0}.cj .cue svg,.cue svg{width:128px}.cj .tp{font-size:60vw}}
+@media(prefers-reduced-motion:reduce){.cue .hd{animation:none;offset-distance:50%}}
+
+.t3{aspect-ratio:auto!important;width:100vw;height:100vh}
+</style></head><body><figure class="m t3" id="t3" style="margin:0"><i></i><i></i></figure>
+<script src="trofeo3d.js"></script><script>
+const cue=t=>`<div class="cue"><svg viewBox="0 0 300 74" aria-hidden="true"><path d="M14 10Q150 70 286 10M32 8L13 9L21 27M268 8L287 9L279 27"/><path class="hd" d="M-5 4V-13a4.5 4.5 0 0 1 9 0V-2l11 2.6q5 1.2 4.4 6L18 17q-.8 6-7 6H1q-4 0-6.4-3.4L-13 9q-2.6-4 .6-5.600T-5 7Z"/></svg>${t}</div>`;
+const el=document.getElementById('t3');el.insertAdjacentHTML('beforeend',cue('GÍRALO Y APRIÉTALO')+cue('GÍRALO'));
+for(const t of['pointerdown','keydown'])el.addEventListener(t,()=>el.classList.add('used'));
+JMM3D.mount(el,{base:''}).catch(()=>{el.querySelector('.cue').textContent='Tu navegador no puede mostrar el 3D'});
+</script></body></html>
