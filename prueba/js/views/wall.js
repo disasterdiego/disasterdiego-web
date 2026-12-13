@@ -286,7 +286,7 @@ export function mountWall(root, { row = false, index } = {}) {
     }
     drawn.sort((a, b) => b.dist - a.dist);
 
-    const h = mouse && !dragging ? hit(mouse.x, mouse.y) : null;
+    const h = mouse && !dragging && !document.body.classList.contains('layer-open') ? hit(mouse.x, mouse.y) : null; // Prueba v3: con un proyecto encima, el muro no responde
     const next = h ? h.c : null;
     if (next !== hovered) {
       hovered = next;

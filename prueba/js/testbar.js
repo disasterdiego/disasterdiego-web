@@ -7,6 +7,10 @@ const QS = new URLSearchParams(location.search);
 const HOMES = [['', tr('Original', 'Original')], ['cara', tr('Cara 3D', 'Face 3D')], ['boxhead', 'Boxhead 3D']];
 const INTROS = [['nueva', tr('Nueva', 'New')], ['original', tr('Antes', 'Before')]];
 
+// Esquinas del HUD: 7 px (por defecto) o pastilla redonda como antes
+const R = (() => { const q = QS.get('esq'); if (q) { try { localStorage.setItem('dd-esq', q); } catch {} return q; } try { return localStorage.getItem('dd-esq') || '7'; } catch { return '7'; } })();
+document.documentElement.classList.toggle('r7', R !== 'pill');
+
 export function mountTestbar(current) {
   const home = QS.get('home') || '';
   const el = document.createElement('div');
@@ -15,6 +19,7 @@ export function mountTestbar(current) {
   el.innerHTML = `<button type="button" class="tbar__pill" data-cursor-ui aria-expanded="false"><b>P</b><span>${tr('Prueba', 'Test')}</span></button>
     <div class="tbar__box">
       <p>Home</p><div>${HOMES.map(([v, l]) => btn('home', v, l, v === home)).join('')}</div>
+      <p>${tr('Esquinas del HUD', 'HUD corners')}</p><div>${btn('esq', '7', '7 px', R !== 'pill')}${btn('esq', 'pill', tr('Pastilla', 'Pill'), R === 'pill')}</div>
       <p>Intro <small>${tr('(recarga y la ves entera)', '(reloads and plays it)')}</small></p><div>${INTROS.map(([v, l]) => btn('intro', v, l, v === current)).join('')}</div>
     </div>`;
   document.body.append(el);
@@ -30,5 +35,10 @@ export function mountTestbar(current) {
     else location.href = `${url}#/`;
   };
   el.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', () => go('home', b.dataset.home)));
+  el.querySelectorAll('[data-esq]').forEach(b => b.addEventListener('click', () => {
+    try { localStorage.setItem('dd-esq', b.dataset.esq); } catch {}
+    document.documentElement.classList.toggle('r7', b.dataset.esq !== 'pill');
+    el.querySelectorAll('[data-esq]').forEach(x => x.classList.toggle('is-on', x === b));
+  }));
   el.querySelectorAll('[data-intro]').forEach(b => b.addEventListener('click', () => go('intro', b.dataset.intro)));
 }

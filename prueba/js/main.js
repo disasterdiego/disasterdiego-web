@@ -431,7 +431,7 @@ const sheet = document.createElement('div');
 sheet.className = 'layer'; sheet.id = 'layer';
 sheet.innerHTML = `<div class="layer__scrim"></div>
   <div class="layer__win">
-    <div class="layer__top"><span class="layer__n"></span><b class="layer__t"></b><span class="layer__lay"><button type="button" data-l="carrete" data-cursor-ui>Carrete</button><button type="button" data-l="pagina" data-cursor-ui>Página</button></span><span class="layer__k">ESC</span><button type="button" class="layer__x" data-cursor-ui aria-label="Cerrar"><i></i><i></i></button></div>
+    <div class="layer__top"><button type="button" class="layer__pick" data-cursor-ui aria-expanded="false"><span class="layer__n"></span><b class="layer__t"></b><i class="layer__caret" aria-hidden="true"></i></button><div class="layer__list" role="menu"></div><span class="layer__lay"><button type="button" data-l="carrete" data-cursor-ui>Carrete</button><button type="button" data-l="pagina" data-cursor-ui>Página</button></span><span class="layer__k">ESC</span><button type="button" class="layer__x" data-cursor-ui aria-label="Cerrar"><i></i><i></i></button></div>
     <main class="view view--project layer__view" tabindex="-1"></main>
   </div>`;
 view.after(sheet);
@@ -442,6 +442,7 @@ const activeWorld = name => (name === 'project' || ADV.has(name) ? 'advertising'
 const markWorld = name => document.querySelectorAll('[data-world]').forEach(n => n.classList.toggle('is-active', n.dataset.world === activeWorld(name)));
 const sheetHead = route => {
   const p = findProject(route.id), l = PROJECTS[p.world] || [];
+  sheet.querySelector('.layer__list').innerHTML = l.map((q, i) => `<a role="menuitem" href="#/p/${q.id}" class="${q === p ? 'is-on' : ''}" data-cursor-ui><span>${String(i + 1).padStart(2, '0')}</span>${esc(q.title)}</a>`).join('');
   sheet.querySelector('.layer__n').textContent = `${String(l.indexOf(p) + 1).padStart(2, '0')}/${String(l.length).padStart(2, '0')}`;
   sheet.querySelector('.layer__t').textContent = p.title;
 };
@@ -542,6 +543,18 @@ let closeHow = '';
 const syncLay = () => { const on = document.querySelector('#bar-slot .switch--p .is-active')?.dataset.layout; sheet.querySelectorAll('.layer__lay button').forEach(b => b.classList.toggle('is-active', b.dataset.l === on)); };
 sheet.querySelector('.layer__lay').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelector(`#bar-slot [data-layout="${b.dataset.l}"]`)?.click(); setTimeout(syncLay, 30); });
 new MutationObserver(syncLay).observe($('bar-slot'), { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
+// Ronda 4: la pastilla «01/07 · Proyecto» abre la lista para saltar a otro sin salir
+const pick = sheet.querySelector('.layer__pick'), setPick = on => { sheet.classList.toggle('is-picking', on); pick.setAttribute('aria-expanded', on); };
+pick.addEventListener('click', () => setPick(!sheet.classList.contains('is-picking')));
+sheet.querySelector('.layer__list').addEventListener('click', e => { if (e.target.closest('a')) setPick(false); });
+addEventListener('pointerdown', e => { if (!e.target.closest?.('.layer__pick, .layer__list')) setPick(false); }, { passive: true });
+addEventListener('hashchange', () => setPick(false));
+// Móvil: la X para cerrar va dentro del menú de abajo, a la derecha
+const navX = document.createElement('button');
+navX.type = 'button'; navX.className = 'nav__x'; navX.setAttribute('aria-label', tr('Cerrar proyecto', 'Close project'));
+navX.innerHTML = '<i></i><i></i>';
+$('bar').append(navX);
+navX.addEventListener('click', () => { const w = findProject(parse().id)?.world || 'advertising'; location.hash = backHref(w); });
 sheet.querySelector('.layer__x').addEventListener('click', () => { if (sheetOn) location.hash = under.hash || '#/'; });
 sheet.querySelector('.layer__scrim').addEventListener('click', () => { if (sheetOn) location.hash = under.hash || '#/'; });
 addEventListener('keydown', e => { if (e.key === 'Escape' && sheetOn && !document.body.classList.contains('lb-open')) location.hash = under.hash || '#/'; });

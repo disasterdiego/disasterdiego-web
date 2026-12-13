@@ -100,10 +100,10 @@ export function mountProject(root, route) {
   const siblings = PROJECTS[p.world];
   const next = siblings[(siblings.indexOf(p) + 1) % siblings.length];
 
-  // Carrete (horizontal) es la vista por defecto en escritorio; Página sigue a un clic.
-  // En el móvil, siempre Página
-  let layout = isNarrow() ? 'pagina' : 'carrete';
-  try { if (sessionStorage.getItem('p-layout2') === 'pagina') layout = 'pagina'; } catch {}
+  // Prueba v3 · ronda 4: Página es la vista por defecto; Carrete, a un clic (en escritorio se
+  // recuerda en la sesión). En el móvil, siempre Página
+  let layout = 'pagina';
+  try { if (!isNarrow() && sessionStorage.getItem('p-layout3') === 'carrete') layout = 'carrete'; } catch {}
   root.innerHTML = `
     <div class="ptrack" id="ptrack">
     <article class="p">
@@ -155,7 +155,7 @@ export function mountProject(root, route) {
   const narrow = isNarrow();
   let pclose = null;
   if (narrow) mobileCase(root, p);
-  if (narrow) {
+  if (false) { // Prueba v3 · ronda 4: la X va dentro del menú de abajo (main.js)
     pclose = document.createElement('a');
     pclose.className = 'pclose'; pclose.href = backHref(p.world);
     pclose.setAttribute('aria-label', tr('Cerrar proyecto', 'Close project'));
@@ -279,7 +279,7 @@ export function mountProject(root, route) {
     let anchor = null;
     if (keep) { const c = root.clientWidth / 2, ch = root.clientHeight / 2; anchor = medias.map(m => { const r = m.getBoundingClientRect(); return { m, d: layout === 'carrete' ? Math.abs(r.left + r.width / 2 - c) : Math.abs(r.top + r.height / 2 - ch) }; }).sort((a, b) => a.d - b.d)[0]?.m; }
     layout = l;
-    try { sessionStorage.setItem('p-layout2', l); } catch {}
+    try { sessionStorage.setItem('p-layout3', l); } catch {}
     root.dataset.layout = l;
     slot.querySelectorAll('[data-layout]').forEach(b => { b.classList.toggle('is-active', b.dataset.layout === l); b.setAttribute('aria-pressed', b.dataset.layout === l); });
     track.style.transform = ''; art.style.transform = '';

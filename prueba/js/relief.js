@@ -210,8 +210,8 @@ export function mountRelief(host) {
     gl.uniform1f(U.uMinEx, reduced ? .7 : 0);
     gl.uniform1f(U.uReady, ready);
     gl.uniform1f(U.uT, t);
-    // Prueba v3 · ronda 3: en el móvil el canto apenas refracta (antes la foto a color se deformaba mucho)
-    gl.uniform1f(U.uWarp, narrow ? .012 : .07);
+    // Prueba v3 · rondas 3 y 4: el canto apenas refracta (antes la foto a color se deformaba mucho)
+    gl.uniform1f(U.uWarp, narrow ? .012 : .022);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[0]); gl.uniform1i(U.uS, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex[1]); gl.uniform1i(U.uC, 1);
     if (liquid) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, liquid.dye); gl.uniform1i(U.uDye, 2); }

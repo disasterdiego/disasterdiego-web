@@ -1,119 +1,89 @@
-// Prueba v3 · ronda 3. Subrayado azul neón que va «subrayando por donde pasa» el ratón, en
-// cualquier texto de la web (menús, botones, titulares, párrafos, etiquetas…).
-// · Texto normal: la línea que tienes debajo del cursor se subraya desde donde entraste hasta
-//   donde llegas; al irte, el trazo se apaga solo.
-// · Enlaces y botones: se subraya la etiqueta entera, dibujándose de izquierda a derecha, y se
-//   recoge al salir.
-// Solo con ratón (en el móvil no hay «pasar por encima»). No toca el HTML de la página: los
-// trazos van en una capa aparte por encima de todo, sin capturar clics.
+// Prueba v3 · ronda 4. Marcador azul: un bloque que pasa por detrás de la palabra que tienes
+// debajo del ratón (como el marcador amarillo del laboratorio de tipos, ahora en azul), en
+// cualquier texto de la web. En enlaces, botones y menús marca la etiqueta entera.
+// · Se dibuja de izquierda a derecha letra a letra y, al irte, se recoge hacia la derecha.
+// · Va con la API de resaltado del navegador (::highlight): pinta detrás del texto, en su
+//   sitio, sin tocar el HTML y sin moverse al hacer scroll.
+// Solo con ratón (en el móvil no hay «pasar por encima»).
 const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-if (fine) {
-  const layer = document.createElement('div');
-  layer.className = 'ul';
-  layer.setAttribute('aria-hidden', 'true');
-  document.body.append(layer);
+if (fine && window.CSS?.highlights && window.Highlight) {
+  const HL = new Highlight();
+  CSS.highlights.set('dd-mark', HL);
 
-  const SKIP = 'input, textarea, select, [contenteditable], .ul, canvas, svg, .ld, script, style';
-  const LINKS = 'a, button, [role="button"], label, summary, .nav__link, [data-cursor-ui]';
-  // Altura del subrayado dentro de la caja de cada línea (Syne Mono: base al 77 % de la caja; un
-  // pelo por debajo de la base)
-  const Y = .885;
+  const SKIP = 'input, textarea, select, [contenteditable], canvas, svg, .ld, script, style, .cursor';
+  const LINKS = 'a, button, [role="button"], label, summary, [data-cursor-ui]';
+  const WORD = /[\p{L}\p{N}'’&@#.\-]/u;
 
-  let px = -1, py = -1, raf = 0;
-  const free = new Map();      // trazos sueltos por línea de texto
-  let link = null;             // { el, bars: [] } del enlace o botón bajo el cursor
+  let px = -1, py = -1, raf = 0, loop = 0;
+  let cur = null;          // { key, nodes, n, a, b, out }
+  const leaving = [];      // los que se están recogiendo
 
   const caret = (x, y) => {
-    if (document.caretPositionFromPoint) {
-      const c = document.caretPositionFromPoint(x, y);
-      return c && { node: c.offsetNode, off: c.offset };
-    }
+    if (document.caretPositionFromPoint) { const c = document.caretPositionFromPoint(x, y); return c && { node: c.offsetNode, off: c.offset }; }
     const r = document.caretRangeFromPoint?.(x, y);
     return r && { node: r.startContainer, off: r.startOffset };
   };
-  const visible = el => {
-    const cs = getComputedStyle(el);
-    return cs.visibility !== 'hidden' && +cs.opacity > .15;
+  const visible = el => { const cs = getComputedStyle(el); return cs.visibility !== 'hidden' && +cs.opacity > .15; };
+  const textNodes = el => {
+    const out = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let t = w.nextNode(); t; t = w.nextNode()) if (t.data.trim() && t.parentElement && !t.parentElement.closest(SKIP)) out.push({ node: t, from: 0, to: t.data.length });
+    return out;
   };
-  // El carácter que hay justo debajo del cursor (o nada si estás entre líneas o en un hueco)
-  const charAt = (x, y) => {
+  // La palabra bajo el cursor (o nada si estás en un hueco)
+  const wordAt = (x, y) => {
     const c = caret(x, y);
-    if (!c || c.node?.nodeType !== 3 || !c.node.data.trim()) return null;
-    const el = c.node.parentElement;
-    if (!el || el.closest(SKIP)) return null;
+    if (!c || c.node?.nodeType !== 3) return null;
+    const t = c.node, s = t.data;
+    if (!t.parentElement || t.parentElement.closest(SKIP)) return null;
+    let i = Math.min(c.off, s.length - 1);
+    if (i < 0) return null;
+    if (!WORD.test(s[i]) && i > 0 && WORD.test(s[i - 1])) i--;
+    if (!WORD.test(s[i])) return null;
+    let a = i, b = i + 1;
+    while (a > 0 && WORD.test(s[a - 1])) a--;
+    while (b < s.length && WORD.test(s[b])) b++;
+    const rg = document.createRange(); rg.setStart(t, a); rg.setEnd(t, b);
+    const r = rg.getBoundingClientRect();
+    if (!(x >= r.left - 2 && x <= r.right + 2 && y >= r.top - 1 && y <= r.bottom + 1)) return null;
+    return { key: `${a}`, owner: t, nodes: [{ node: t, from: a, to: b }] };
+  };
+  // Rango desde el carácter a hasta el b contando a lo largo de varios nodos de texto
+  const sub = (nodes, a, b) => {
     const rg = document.createRange();
-    for (const o of [c.off, c.off - 1]) {
-      if (o < 0 || o >= c.node.data.length || !c.node.data[o].trim()) continue;
-      rg.setStart(c.node, o); rg.setEnd(c.node, o + 1);
-      const r = rg.getBoundingClientRect();
-      if (r.width && x >= r.left - 3 && x <= r.right + 3 && y >= r.top - 1 && y <= r.bottom + 1) return { node: c.node, el, r };
+    let acc = 0, started = false;
+    for (const N of nodes) {
+      const len = N.to - N.from;
+      if (!started && a <= acc + len) { rg.setStart(N.node, N.from + (a - acc)); started = true; }
+      if (started && b <= acc + len) { rg.setEnd(N.node, N.from + (b - acc)); return rg; }
+      acc += len;
     }
-    return null;
+    const L = nodes[nodes.length - 1]; rg.setEnd(L.node, L.to);
+    return rg;
   };
+  const make = (owner, key, nodes) => ({ owner, key, nodes, n: nodes.reduce((s, N) => s + N.to - N.from, 0), a: 0, b: reduced ? 1e9 : 0 });
+  const same = (e, owner, key) => e && e.owner === owner && e.key === key;
+  const release = () => { if (cur) { leaving.push(cur); cur = null; } };
 
-  const bar = cls => { const b = document.createElement('i'); b.className = cls; layer.append(b); return b; };
-  const place = (b, l, y, w) => { b.style.transform = `translate3d(${l.toFixed(1)}px,${y.toFixed(1)}px,0)`; b.style.width = `${Math.max(0, w).toFixed(1)}px`; };
-
-  // Enlaces y botones: la etiqueta entera, línea a línea
-  const linkLines = el => {
-    const rg = document.createRange();
-    rg.selectNodeContents(el);
-    const lines = [];
-    for (const r of rg.getClientRects()) {
-      if (r.width < 2 || r.height < 4) continue;
-      const k = lines.find(L => Math.abs(L.bottom - r.bottom) < 4);
-      if (k) { k.left = Math.min(k.left, r.left); k.right = Math.max(k.right, r.right); k.top = Math.min(k.top, r.top); }
-      else lines.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+  const tick = () => {
+    loop = 0;
+    HL.clear();
+    // Velocidad: cada palabra tarda lo mismo en marcarse (más o menos), aunque sea larga
+    if (cur) {
+      cur.b = Math.min(cur.n, cur.b + Math.max(1.2, cur.n / 9));
+      HL.add(sub(cur.nodes, 0, cur.b));
     }
-    return lines;
-  };
-  const dropLink = () => {
-    if (!link) return;
-    link.bars.forEach(b => { b.classList.add('is-out'); setTimeout(() => b.remove(), 500); });
-    link = null;
-  };
-  const setLink = el => {
-    if (link?.el === el) return;
-    dropLink();
-    const lines = linkLines(el);
-    if (!lines.length) return;
-    link = { el, bars: lines.map((L, i) => {
-      const b = bar('ul__b ul__b--link');
-      place(b, L.left, L.top + (L.bottom - L.top) * Y, L.right - L.left);
-      b.style.transitionDelay = `${i * 60}ms`;
-      requestAnimationFrame(() => b.classList.add('is-on'));
-      return b;
-    }) };
-  };
-
-  // Texto suelto: un trazo por línea que crece por donde pasas
-  const touch = h => {
-    const key = h.node;
-    const lineY = h.r.top + h.r.height * Y;
-    let s = free.get(key);
-    if (s && Math.abs(s.y - lineY) > 2) { fade(s); s = null; }
-    if (!s) {
-      s = { b: bar('ul__b'), x0: h.r.left, x1: h.r.right, y: lineY };
-      free.set(key, s);
-      if (!reduced) s.b.style.transition = 'none';
-      place(s.b, s.x0, s.y, s.x1 - s.x0);
-      requestAnimationFrame(() => { s.b.style.transition = ''; s.b.classList.add('is-on'); });
-    } else {
-      s.x0 = Math.min(s.x0, h.r.left); s.x1 = Math.max(s.x1, h.r.right);
-      place(s.b, s.x0, s.y, s.x1 - s.x0);
+    for (let i = leaving.length - 1; i >= 0; i--) {
+      const e = leaving[i];
+      e.b = Math.min(e.n, e.b);
+      e.a = Math.min(e.b, e.a + Math.max(1.4, e.n / 7));
+      if (e.a >= e.b || reduced) { leaving.splice(i, 1); continue; }
+      HL.add(sub(e.nodes, e.a, e.b));
     }
-    clearTimeout(s.t);
-    s.t = setTimeout(() => fade(s), 900);
+    if ((cur && cur.b < cur.n) || leaving.length) loop = requestAnimationFrame(tick);
   };
-  const fade = s => {
-    clearTimeout(s.t);
-    for (const [k, v] of free) if (v === s) free.delete(k);
-    s.b.classList.add('is-fade');
-    setTimeout(() => s.b.remove(), 700);
-  };
-  const clearAll = () => { [...free.values()].forEach(fade); dropLink(); };
+  const kick = () => { if (!loop) loop = requestAnimationFrame(tick); };
 
   const run = () => {
     raf = 0;
@@ -121,21 +91,21 @@ if (fine) {
     const over = document.elementFromPoint(px, py);
     const lk = over?.closest?.(LINKS);
     if (lk && !lk.closest(SKIP) && visible(lk) && lk.textContent.trim()) {
-      setLink(lk);
-      return;
+      if (!same(cur, lk, 'link')) { const nodes = textNodes(lk); if (nodes.length) { release(); cur = make(lk, 'link', nodes); } }
+      kick(); return;
     }
-    dropLink();
-    const h = charAt(px, py);
-    if (h && visible(h.el)) touch(h);
+    const w = wordAt(px, py);
+    if (w && visible(w.owner.parentElement)) {
+      if (!same(cur, w.owner, w.key)) { release(); cur = make(w.owner, w.key, w.nodes); }
+    } else release();
+    kick();
   };
   addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse') return;
     px = e.clientX; py = e.clientY;
     if (!raf) raf = requestAnimationFrame(run);
   }, { passive: true });
-  // Al hacer scroll o cambiar de página los trazos ya no casan con el texto: fuera
-  addEventListener('scroll', clearAll, { passive: true, capture: true });
-  addEventListener('wheel', clearAll, { passive: true });
-  addEventListener('hashchange', clearAll);
-  document.addEventListener('pointerleave', () => { px = -1; clearAll(); });
+  addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(run); }, { passive: true, capture: true });
+  addEventListener('hashchange', () => { cur = null; leaving.length = 0; HL.clear(); });
+  document.addEventListener('pointerleave', () => { px = -1; release(); kick(); });
 }
