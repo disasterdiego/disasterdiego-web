@@ -2,10 +2,10 @@ import { SOCIALS, WORLDS, PROJECTS, DESIGN, CONTENT, findProject } from './data.
 import { ticker, lerp, damp, finePointer, reduced, esc, opt } from './lib.js';
 import { initFx, fxHide } from './fx.js';
 import { runIntro } from './intro.js';
-import { runBoxIntro } from './boxhead.js'; // Prueba v3
-import { introPolvo, introDesastre, introEnfoque } from './intros.js'; // Prueba v3
+import { runIntroNueva } from './intro2.js'; // Prueba v3 · ronda 3
 import { mountHead3 } from './head3.js'; // Prueba v3
 import { mountTestbar } from './testbar.js'; // Prueba v3
+import './underline.js'; // Prueba v3 · ronda 3
 import { initScan } from './scan.js';
 import { sound } from './sound.js';
 import { onCursorChange, glassMap } from './cursor-mode.js';
@@ -425,9 +425,8 @@ async function carryNav(route, c) {
 }
 // ---------- Prueba v3 · el proyecto se abre en una capa encima ----------
 // La página de la que vienes no se desmonta: se queda detrás, desenfocada, y al cerrar vuelves
-// exactamente al mismo sitio. La ventana se abre con un zoom desde la portada que tocas (la
-// portada viaja hasta ser la cabecera) y al cerrar vuelve a encogerse hasta ella. En el móvil
-// también se cierra deslizando hacia abajo desde arriba del todo, como una hoja de iOS.
+// exactamente al mismo sitio. El proyecto sube desde abajo como una página y al cerrar baja.
+// En el móvil también se cierra deslizando hacia abajo desde arriba del todo, como en iOS.
 const sheet = document.createElement('div');
 sheet.className = 'layer'; sheet.id = 'layer';
 sheet.innerHTML = `<div class="layer__scrim"></div>
@@ -447,37 +446,13 @@ const sheetHead = route => {
   sheet.querySelector('.layer__t').textContent = p.title;
 };
 const EASE = 'cubic-bezier(.22,1,.36,1)';
-const R = r => ({ left: r.left, top: r.top, width: r.width, height: r.height, right: r.left + r.width, bottom: r.top + r.height });
-const insetOf = (r, w, rad = 12) => `inset(${(r.top - w.top).toFixed(1)}px ${(w.right - r.right).toFixed(1)}px ${(w.bottom - r.bottom).toFixed(1)}px ${(r.left - w.left).toFixed(1)}px round ${rad}px)`;
-const insetMid = w => `inset(${(w.height * .1).toFixed(1)}px ${(w.width * .1).toFixed(1)}px ${(w.height * .1).toFixed(1)}px ${(w.width * .1).toFixed(1)}px round 28px)`;
-// Cualquier enlace a un proyecto: se guarda su foto y su sitio al tocarlo
-let linkOrigin = null;
-addEventListener('pointerdown', e => {
-  const a = e.target.closest?.('a[href^="#/p/"]');
-  if (!a || sheetView.contains(a)) { linkOrigin = null; return; }
-  const im = a.querySelector('img');
-  linkOrigin = { rect: R((im || a).getBoundingClientRect()), src: im?.currentSrc || im?.src || '' };
-}, { capture: true, passive: true });
-// La foto que viaja entre la portada y la cabecera
-const lit = el => () => !el?.querySelector('video') || el.classList.contains('is-playing') || !!el.querySelector('video.is-lit');
-const until = (ok, max) => new Promise(r => { const t0 = performance.now(); const f = () => (ok() || performance.now() - t0 > max ? r() : setTimeout(f, 60)); f(); });
-const fly = (src, a, b, dur, fade, ready) => {
-  if (!src || !a?.width || !b?.width) return Promise.resolve();
-  const el = document.createElement('div');
-  el.className = 'carry carry--layer';
-  el.innerHTML = `<img src="${src}" alt="">`;
-  document.body.append(el);
-  const k = (r, rad) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderRadius: rad });
-  return el.animate([k(a, '12px'), k(b, '4px')], { duration: dur, easing: EASE, fill: 'forwards' }).finished
-    .then(() => (ready ? until(ready, 1600) : null))
-    .then(() => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fade, fill: 'forwards' }).finished)
-    .catch(() => {}).finally(() => el.remove());
-};
-async function openSheet(route, c) {
+// Ronda 3: la página del proyecto sube desde abajo, ya entera (la cabecera trae su portada
+// puesta, así que aunque el vídeo tarde nunca se ve un hueco). El contenido va un poco por
+// detrás de la ventana, como si la ventana lo fuera destapando.
+const RISE = 'cubic-bezier(.16,1,.3,1)', DROP = 'cubic-bezier(.55,0,.75,.2)';
+async function openSheet(route) {
   const slot = $('bar-slot');
-  const o = c ? { rect: R(c.rect), src: c.src } : linkOrigin;
-  linkOrigin = null;
-  under = { key: currentKey, hash: currentHash, name: document.body.dataset.route, title: document.title, slot: [...slot.childNodes], hadSlot: $('bar').classList.contains('has-slot'), origin: o };
+  under = { key: currentKey, hash: currentHash, name: document.body.dataset.route, title: document.title, slot: [...slot.childNodes], hadSlot: $('bar').classList.contains('has-slot') };
   fxHide(); setCursorLabel('');
   slot.replaceChildren();
   sheetOn = true;
@@ -490,19 +465,17 @@ async function openSheet(route, c) {
   markWorld('project');
   sheet.classList.add('is-on', 'is-ready');
   try { sheetDestroy = mountProject(sheetView, route); } catch (err) { console.error(err); }
+  // La cabecera ya visible (sin desenfoque de entrada): sube con la página
+  const hero = sheetView.querySelector('.p > .m');
+  if (hero) { hero.style.transition = 'none'; hero.classList.add('is-in'); setTimeout(() => { hero.style.transition = ''; }, 400); }
   document.body.classList.add('layer-open');
   requestAnimationFrame(() => sheet.classList.add('is-in'));
   currentKey = route.key;
   if (reduced) return;
-  const w = R(sheetWin.getBoundingClientRect());
-  const from = o?.rect?.width ? insetOf(o.rect, w) : insetMid(w);
-  const hero = sheetView.querySelector('.p > .m');
-  const hr = hero && R(hero.getBoundingClientRect());
-  if (o?.src && hr?.width) hero.classList.add('is-in', 'is-held');
-  sheetView.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, delay: 140, easing: 'ease-out', fill: 'backwards' });
-  const zoom = sheetWin.animate([{ clipPath: from }, { clipPath: 'inset(0px 0px 0px 0px round 14px)' }], { duration: 760, easing: EASE });
-  await Promise.all([zoom.finished.catch(() => {}), o?.src && hr?.width ? fly(o.src, o.rect, hr, 760, 260, lit(hero)) : null]);
-  if (hero) { hero.style.transition = 'none'; hero.classList.remove('is-held'); setTimeout(() => { hero.style.transition = ''; }, 300); }
+  const h = sheetWin.offsetHeight + 40;
+  sheetView.animate([{ transform: `translateY(${-h * .38}px)` }, { transform: 'none' }], { duration: 980, easing: RISE });
+  sheet.querySelector('.layer__top').animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 420, easing: EASE, fill: 'backwards' });
+  await sheetWin.animate([{ transform: `translateY(${h}px)`, borderRadius: '28px' }, { transform: 'none', borderRadius: '' }], { duration: 980, easing: RISE }).finished.catch(() => {});
 }
 async function swapSheet(route) {
   if (!reduced) await sheetView.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-14px)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
@@ -512,29 +485,17 @@ async function swapSheet(route) {
   document.title = `${route.title} — disasterdiego`;
   try { sheetDestroy = mountProject(sheetView, route); } catch (err) { console.error(err); }
   sheetView.getAnimations().forEach(a => a.cancel());
-  if (under) under.origin = null;
   currentKey = route.key;
   if (!reduced) await sheetView.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: EASE }).finished.catch(() => {});
 }
 async function closeSheet(instant, how) {
   if (!instant && !reduced) {
-    const w = R(sheetWin.getBoundingClientRect());
-    const o = under?.origin, hero = sheetView.querySelector('.p > .m');
-    const hr = hero && R(hero.getBoundingClientRect());
-    const back = o?.rect?.width && sheetView.scrollTop < 40 && hr?.width;
     sheet.classList.remove('is-in');
     document.body.classList.remove('layer-open');
-    if (how === 'swipe') {
-      await sheetWin.animate([{ transform: sheetWin.style.transform || 'none' }, { transform: `translateY(${innerHeight}px)` }], { duration: 380, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'forwards' }).finished.catch(() => {});
-    } else {
-      if (back) hero.classList.add('is-held');
-      sheetView.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: back ? 140 : 0, fill: 'forwards' });
-      await Promise.all([
-        sheetWin.animate([{ clipPath: 'inset(0px 0px 0px 0px round 14px)' }, { clipPath: back ? insetOf(o.rect, w) : insetMid(w) }], { duration: back ? 620 : 420, easing: back ? EASE : 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).finished.catch(() => {}),
-        back ? fly(o.src, hr, o.rect, 620, 160) : null,
-        back ? null : sheetWin.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: 'forwards' }).finished.catch(() => {}),
-      ]);
-    }
+    const h = sheetWin.offsetHeight + 40, from = sheetWin.style.transform || 'none';
+    const swipe = how === 'swipe';
+    if (!swipe) sheetView.animate([{ transform: 'none' }, { transform: `translateY(${-h * .25}px)` }], { duration: 560, easing: DROP, fill: 'forwards' });
+    await sheetWin.animate([{ transform: from }, { transform: `translateY(${h}px)` }], { duration: swipe ? 380 : 560, easing: swipe ? 'cubic-bezier(.3,.7,.4,1)' : DROP, fill: 'forwards' }).finished.catch(() => {});
   }
   sheetDestroy?.(); sheetDestroy = null;
   sheetView.innerHTML = '';
@@ -594,8 +555,8 @@ async function navigate() {
   const done = () => { currentHash = location.hash; busy = false; if (queued) { queued = false; navigate(); } };
   // Capas: abrir, cambiar de proyecto dentro, cerrar volviendo atrás o salir a otra sección
   if (route.name === 'project' && !sheetOn && currentKey !== null && document.body.dataset.route !== 'project') {
-    const c = carry; carry = null;
-    await openSheet(route, c);
+    carry = null;
+    await openSheet(route);
     done(); return;
   }
   if (sheetOn && route.name === 'project') { carry = null; await swapSheet(route); done(); return; }
@@ -634,11 +595,11 @@ async function boot() {
   await Promise.race([document.fonts.load("400 40px 'Syne Mono'").catch(() => {}), wait(seen ? 500 : 250)]);
   // Sin cursor durante toda la carga (estropeaba la animación)
   document.body.classList.add('is-intro');
-  // Prueba v3: varias intros para comparar (?intro=polvo | desastre | enfoque | original);
-  // sin elegir, Polvo. Si eliges una en el panel, se ve entera siempre.
-  const INTROS = { polvo: introPolvo, desastre: introDesastre, enfoque: introEnfoque, original: runIntro, boxhead: runBoxIntro };
+  // Prueba v3 · ronda 3: la original rehecha y más rápida (?intro=nueva, por defecto) y la de antes
+  // (?intro=original) para comparar. Si eliges una en el panel, se ve entera siempre.
+  const INTROS = { nueva: runIntroNueva, original: runIntro };
   const iq = QS3.get('intro');
-  const which = INTROS[iq] ? iq : 'polvo';
+  const which = INTROS[iq] ? iq : 'nueva';
   mountTestbar(which);
   const t0 = performance.now();
   await INTROS[which]({

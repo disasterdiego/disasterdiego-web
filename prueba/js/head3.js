@@ -5,7 +5,6 @@
 // · Por abajo se deshace: el cuello se abre en una niebla de colores pastel, como en la referencia.
 // · Por donde pasa el ratón (o el dedo) los puntos se sueltan, salen volando y se tiñen; al poco
 //   vuelven a su sitio. El rastro es una lista de toques que se apagan con el tiempo.
-// También la usa la intro «Polvo» (js/intros.js): progress() la arma y out() la deshace.
 import { getGL, program, ticker, damp, clamp, isNarrow, reduced, finePointer, loadImage } from './lib.js';
 import { place, CELL, TILES } from './boxhead.js';
 

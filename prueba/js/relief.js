@@ -31,7 +31,7 @@ precision highp float;
 in vec2 vUv; out vec4 outC;
 uniform sampler2D uS, uC, uDye;
 uniform vec2 uRes; uniform vec4 uFit; uniform vec3 uPaper;
-uniform float uNight, uMinEx, uReady, uHasDye, uT;
+uniform float uNight, uMinEx, uReady, uHasDye, uT, uWarp;
 ${NOISE}
 const vec3 PD = vec3(.953, .949, .933);
 float dyeAt(vec2 uv){ return uHasDye > .5 ? texture(uDye, uv).r : 0.; }
@@ -79,7 +79,7 @@ void main(){
   vec2 g = vec2(dyeAt(vUv+vec2(e.x,0.)) - dyeAt(vUv-vec2(e.x,0.)), -(dyeAt(vUv+vec2(0.,e.y)) - dyeAt(vUv-vec2(0.,e.y))));
   float ex = smoothstep(.08, .6, dd + (fbm(px*.012 + uT*.05) - .5)*.3*smoothstep(0., .3, dd));
   ex = max(ex*ex*(3.-2.*ex), uMinEx);
-  vec3 col = mix(S(iu), C(toUv(px + g*uFit.w*.07)), ex);
+  vec3 col = mix(S(iu), C(toUv(px + g*uFit.w*uWarp)), ex);
   float rim = clamp(length(g)*3.2, 0., 1.);
   float lit = dot(normalize(g + 1e-5), normalize(vec2(-.6, -.8)));
   col += rim*rim*(uNight > .5 ? .05 : .1)*max(lit, 0.);
@@ -173,7 +173,7 @@ export function mountRelief(host) {
     t += dt;
     const night = document.documentElement.classList.contains('is-night');
     still += dt;
-    let px = null, py = null, force = narrow ? .85 : 1, rad = narrow ? .05 : .085;
+    let px = null, py = null, force = narrow ? .85 : 1, rad = narrow ? .06 : .085;
     if (tx !== null && still < 2.4) {
       px = tx; py = ty; sweep = 1;
     } else if (sweep < 1) {
@@ -210,6 +210,8 @@ export function mountRelief(host) {
     gl.uniform1f(U.uMinEx, reduced ? .7 : 0);
     gl.uniform1f(U.uReady, ready);
     gl.uniform1f(U.uT, t);
+    // Prueba v3 · ronda 3: en el móvil el canto apenas refracta (antes la foto a color se deformaba mucho)
+    gl.uniform1f(U.uWarp, narrow ? .012 : .07);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex[0]); gl.uniform1i(U.uS, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex[1]); gl.uniform1i(U.uC, 1);
     if (liquid) { gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, liquid.dye); gl.uniform1i(U.uDye, 2); }

@@ -5,7 +5,7 @@ import { tr } from './i18n.js';
 
 const QS = new URLSearchParams(location.search);
 const HOMES = [['', tr('Original', 'Original')], ['cara', tr('Cara 3D', 'Face 3D')], ['boxhead', 'Boxhead 3D']];
-const INTROS = [['polvo', tr('Polvo', 'Dust')], ['desastre', tr('Desastre', 'Disaster')], ['enfoque', tr('Enfoque', 'Focus')], ['original', tr('Original', 'Original')]];
+const INTROS = [['nueva', tr('Nueva', 'New')], ['original', tr('Antes', 'Before')]];
 
 export function mountTestbar(current) {
   const home = QS.get('home') || '';

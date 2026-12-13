@@ -9,7 +9,6 @@
 /* Lo de debajo se queda quieto y desenfocado */
 .layer.is-in .layer__scrim { background: rgb(238 238 235 / .32); backdrop-filter: blur(9px) saturate(.5); -webkit-backdrop-filter: blur(9px) saturate(.5); }
 .is-night .layer.is-in .layer__scrim { background: rgb(10 10 10 / .45); }
-.carry--layer { z-index: 116; border-radius: 12px; }
 .layer-open #view { transform: scale(.985); transition: transform .7s var(--expo); }
 #view { transition: transform .7s var(--expo), opacity .32s var(--expo); }
 
@@ -199,13 +198,14 @@ body.layer-open .nav__slot { display: none; }
 .lb[style*='--lbf'] { background-color: color-mix(in srgb, var(--paper) calc(var(--lbf) * 100%), transparent); }
 .lb[style*='--lbf'] .lb__top, .lb[style*='--lbf'] .lb__bottom, .lb[style*='--lbf'] .lb__info, .lb[style*='--lbf'] .lb__arrow { opacity: var(--lbf); }
 
-/* ---------- 10 · La «D» de la marca: botón del HUD (trazo y D en negro, fondo blanco translúcido) ---------- */
-.nav__iris { background: rgb(255 255 255 / .58) !important; color: var(--ink); box-shadow: inset 0 0 0 1.25px var(--ink) !important; backdrop-filter: blur(10px) saturate(1.2); -webkit-backdrop-filter: blur(10px) saturate(1.2); transition: background .3s, transform .8s var(--expo); }
-.is-night .nav__iris { background: rgb(20 20 19 / .5) !important; }
-/* Centrado óptico de la D en Syne Mono (sin depender de la tipografía del resto) */
-.nav__iris b { font: 400 13px/1 'Syne Mono', ui-monospace, monospace; display: block; transform: translate(.25px, .5px); }
-.nav__brand .nav__iris b { font-size: clamp(12px, 1.1vw, 15px); }
-@media (hover: hover) { .nav__brand:hover .nav__iris { background: rgb(255 255 255 / .85) !important; } .nav__brand:hover .nav__iris b { transform: translate(.25px, .5px) rotate(-14deg); } }
+/* ---------- 10 · La «D» de la marca (ronda 3): fondo gris muy oscuro; anillo y D en gris claro ---------- */
+/* El anillo es un SVG (no un borde): así tiene el mismo grosor por todos lados aunque el botón caiga
+   entre dos píxeles. La D de Syne Mono ya está centrada sola con interlineado 1 (medido: 0,005 em);
+   tamaños pares respecto al círculo (22/12 y 30/14) para que no quede medio píxel arriba o abajo. */
+.nav__iris { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='40.5' fill='none' stroke='%23d3d2cd' stroke-width='4.6'/%3E%3C/svg%3E") center / 100% 100% no-repeat, rgb(34 34 32 / .92) !important; color: #d3d2cd; box-shadow: none !important; transition: background-color .3s, transform .8s var(--expo); }
+.nav__iris b { font: 400 12px/1 'Syne Mono', ui-monospace, monospace; display: block; transform: none; transition: transform .6s var(--expo); }
+.nav__brand .nav__iris b { font-size: 12px; }
+@media (hover: hover) { .nav__brand:hover .nav__iris b { transform: rotate(-14deg); } }
 @media (max-width: 819px) { .nav__brand .nav__iris b { font-size: 14px; } }
 
 /* ---------- 11 · Home 3D (?home=cara | ?home=boxhead) ---------- */
@@ -217,66 +217,6 @@ body.layer-open .nav__slot { display: none; }
   animation: h3haze 9s ease-in-out infinite alternate; }
 @keyframes h3haze { to { transform: translate(-50%, -53%) scale(1.07); filter: blur(36px) saturate(1.15) hue-rotate(26deg); } }
 .is-night .h3__haze { mix-blend-mode: screen; }
-
-/* ---------- 12 · Intros de prueba (js/intros.js) ---------- */
-.ld--v3 .ld__dots, .ld--v3 .ld__type, .ld--v3 .ld__meter { display: none; }
-.lx { position: absolute; inset: 0; color: var(--ink); font-family: 'Syne Mono', ui-monospace, monospace; }
-.lx p { margin: 0; }
-.lx__name span, .lx__big span { display: inline-block; }
-.lx__sub { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--mute); text-align: center; }
-/* Polvo */
-.lx__head { position: absolute; inset: 0; }
-.lx--polvo .lx__name { position: absolute; left: 0; right: 0; top: 74%; text-align: center; font-size: clamp(30px, 4.2vw, 64px); line-height: 1; letter-spacing: -.02em; }
-.lx__name span { opacity: 0; filter: blur(10px); transform: translateY(.25em); transition: opacity .5s, filter .7s var(--expo), transform .9s var(--expo); }
-.lx__name span.is-on { opacity: 1; filter: none; transform: none; }
-.lx--polvo .lx__sub { position: absolute; left: 0; right: 0; top: calc(74% + clamp(44px, 5.4vw, 82px)); opacity: 0; transition: opacity .8s; }
-.lx--polvo .lx__sub.is-on { opacity: 1; }
-.lx__pc { position: absolute; right: var(--gut); bottom: calc(var(--gut) + var(--safe-b, 0px)); display: flex; align-items: baseline; gap: 10px; font-size: 10px; text-transform: uppercase; color: var(--mute); }
-.lx__pc b { font-weight: 400; font-size: 22px; color: var(--ink); font-variant-numeric: tabular-nums; }
-/* Desastre */
-.lx__shard { position: absolute; inset: 0; background: var(--paper); will-change: transform; }
-.lx--desastre .lx__big { position: absolute; left: 0; right: 0; top: 46%; text-align: center; font-size: clamp(44px, 11.5vw, 210px); line-height: .9; letter-spacing: -.045em; white-space: nowrap; transform: translateY(-50%); }
-.lx--desastre .lx__big span { opacity: 0; will-change: transform; }
-.lx--desastre .lx__big span.is-on { opacity: 1; animation: lxUp .7s var(--expo) backwards; }
-@keyframes lxUp { from { opacity: 0; transform: translateY(.35em) rotate(4deg); filter: blur(6px); } }
-.lx--desastre .lx__sub { position: absolute; left: 0; right: 0; top: calc(46% + clamp(34px, 7vw, 124px)); opacity: 0; transition: opacity .6s; }
-.lx--desastre .lx__sub.is-on { opacity: 1; }
-.lx__count { position: absolute; left: var(--gut); bottom: calc(var(--gut) + var(--safe-b, 0px)); font-size: 11px; color: var(--mute); }
-.lx__count b { font-weight: 400; color: var(--ink); font-variant-numeric: tabular-nums; }
-.lx__crack { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.lx__crack polyline { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
-/* Enfoque */
-.lx__vf { position: absolute; inset: 15vh 12vw; transform-origin: 50% 50%; }
-.lx__c { position: absolute; width: 28px; height: 28px; border: 0 solid var(--ink); }
-.lx__c--tl { top: 0; left: 0; border-top-width: 1.5px; border-left-width: 1.5px; }
-.lx__c--tr { top: 0; right: 0; border-top-width: 1.5px; border-right-width: 1.5px; }
-.lx__c--bl { bottom: 0; left: 0; border-bottom-width: 1.5px; border-left-width: 1.5px; }
-.lx__c--br { bottom: 0; right: 0; border-bottom-width: 1.5px; border-right-width: 1.5px; }
-.lx__rec, .lx__iso { position: absolute; top: 12px; display: flex; align-items: center; gap: 7px; font-size: 10px; text-transform: uppercase; }
-.lx__rec { left: 16px; } .lx__iso { right: 16px; color: var(--mute); }
-.lx__rec i { width: 7px; height: 7px; border-radius: 50%; background: #e0352b; animation: lxBlink 1s steps(2, jump-none) infinite; }
-.lx__rec b { font-weight: 400; font-variant-numeric: tabular-nums; }
-@keyframes lxBlink { 50% { opacity: 0; } }
-.lx__focus { position: absolute; left: 50%; top: 50%; width: min(86%, calc(clamp(38px, 7.4vw, 132px) * 8.6)); height: calc(clamp(38px, 7.4vw, 132px) * 1.9); transform: translate(-50%, -50%); transition: transform .18s var(--expo); }
-.lx__focus i { width: 12px !important; height: 12px !important; }
-.lx__focus i { position: absolute; width: 9px; height: 9px; border: 0 solid var(--ink); }
-.lx__focus i:nth-child(1) { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; }
-.lx__focus i:nth-child(2) { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
-.lx__focus i:nth-child(3) { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
-.lx__focus i:nth-child(4) { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; }
-.is-shot .lx__focus { transform: translate(-50%, -50%) scale(.94); }
-.lx--enfoque .lx__big { position: absolute; left: 0; right: 0; top: 50%; margin-top: -.55em; text-align: center; font-size: clamp(38px, 7.4vw, 132px); line-height: 1.1; letter-spacing: -.03em; will-change: filter, transform; }
-.lx--enfoque .lx__sub { position: absolute; left: 0; right: 0; top: calc(50% + clamp(36px, 5.2vw, 90px)); opacity: 0; }
-.lx__scale { position: absolute; left: 50%; bottom: 20px; width: min(520px, 72%); transform: translateX(-50%); }
-.lx__ticks { display: flex; justify-content: space-between; padding-top: 7px; border-top: 1px solid var(--ink); font-size: 10px; }
-.lx__needle { position: absolute; top: -10px; width: 1.5px; height: 15px; margin-left: -.75px; background: #e0352b; }
-.lx__scale small { position: absolute; right: -20px; top: 7px; font-size: 10px; color: var(--mute); }
-@media (max-width: 819px) {
-  .lx--polvo .lx__name { top: 64%; }
-  .lx--polvo .lx__sub { top: calc(64% + 46px); padding: 0 24px; }
-  .lx__vf { inset: 18vh 6vw; }
-  .lx__iso { display: none; }
-}
 
 /* ---------- 13 · Panel «Prueba»: qué home y qué intro (solo en la copia de prueba) ---------- */
 .tbar { position: fixed; z-index: 140; left: var(--gut); bottom: 40px; font: 400 10px/1.3 'Syne Mono', ui-monospace, monospace; text-transform: uppercase; color: var(--ink); transition: opacity .4s; }
@@ -299,3 +239,23 @@ body.layer-open .nav__slot { display: none; }
 }
 /* En la home del móvil la celda de la «D» ya no se invierte: marca activa como el resto de pestañas */
 @media (max-width: 819px) { body[data-route='home'] .nav__brand { background: var(--pill); color: var(--ink); box-shadow: inset 0 0 0 1px var(--pill-edge); } }
+
+/* ---------- 14 · Subrayado azul neón por donde pasa el ratón (js/underline.js) ---------- */
+.ul { position: fixed; inset: 0; z-index: 205; pointer-events: none; overflow: hidden; }
+.ul__b { --neon: #2348ff; position: absolute; left: 0; top: 0; height: 2px; margin-top: -1px; border-radius: 2px; background: var(--neon); box-shadow: 0 0 6px rgb(35 72 255 / .75), 0 0 14px rgb(35 72 255 / .35); opacity: 0; transition: width .26s cubic-bezier(.22, 1, .36, 1), opacity .2s; }
+.is-night .ul__b { --neon: #4d74ff; box-shadow: 0 0 7px rgb(77 116 255 / .9), 0 0 16px rgb(77 116 255 / .45); }
+.ul__b.is-on { opacity: 1; }
+.ul__b.is-fade { opacity: 0; transition: opacity .6s ease-out; }
+/* Enlaces y botones: la línea se dibuja de izquierda a derecha y se recoge hacia la derecha */
+.ul__b--link { background: none; box-shadow: none; opacity: 1; transition: none; }
+.ul__b--link::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: var(--neon); box-shadow: 0 0 6px rgb(35 72 255 / .75), 0 0 14px rgb(35 72 255 / .35); transform: scaleX(0); transform-origin: 0 50%; transition: transform .5s cubic-bezier(.22, 1, .36, 1); transition-delay: inherit; }
+.ul__b--link.is-on::after { transform: scaleX(1); }
+.ul__b--link.is-out::after { transform: scaleX(0); transform-origin: 100% 50%; transition-duration: .32s; transition-delay: 0s; }
+
+/* ---------- 15 · Intro (ronda 3): la original, rápida; nombre a la izquierda, logo, barra a la derecha ---------- */
+.ld--n .ld__line { display: none; }
+.ld--n .ld__type { gap: 0; }
+.ld--n .ld__meter { height: 0; }
+.ld--n .ld__pc, .ld--n .ld__lbl { top: -17px; transform: none; font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; }
+.ld--n .ld__pc { left: auto; right: 0; color: var(--ink); }
+.ld--n .ld__lbl { left: 0; color: var(--mute); }
