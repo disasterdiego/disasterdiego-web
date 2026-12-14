@@ -10,7 +10,7 @@ const isVid = u => /\.mp4($|\?)/i.test(u || '');
 const MONTHS = { JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5, JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11 };
 export const ADS = PROJECTS.advertising.map((p, i) => {
   const urls = [];
-  const add = m => { if (m?.url && !m.url.startsWith('EMBED') && !/youtu/.test(m.url)) urls.push(m.url); };
+  const add = m => { if (m?.url && !/^(EMBED|IFRAME|PREMIOS):/.test(m.url) && !/youtu/.test(m.url)) urls.push(m.url); };
   add(p.hero);
   for (const b of p.blocks || []) { if (b.k === 'media') add(b); else if (b.k === 'grid') b.items.forEach(add); else if (b.k === 'print') add(b.media); }
   const [mm, yy] = (p.date || '').split(' ');

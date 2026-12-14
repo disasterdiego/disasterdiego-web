@@ -12,7 +12,7 @@ const ratio = r => { if (!r) return 16 / 9; const [a, b] = String(r).split('/').
 export function build(p) {
   const i = LIST.indexOf(p), medias = [], chapters = [{ title: p.title, at: 0 }], extra = [];
   const add = (m, r) => {
-    const u = m?.url; if (!u || u.startsWith('EMBED') || /youtu/.test(u)) return;
+    const u = m?.url; if (!u || /^(EMBED|IFRAME|PREMIOS):/.test(u) || /youtu/.test(u)) return;
     const own = isOwnVideo(u);
     if (isVid(u) && !own) return;                      // vídeos de relleno: fuera
     if (medias.some(x => x.url === u)) return;
