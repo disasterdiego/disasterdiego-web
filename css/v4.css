@@ -333,10 +333,7 @@ body[data-route='home'] { --glass: rgb(243 242 238 / .11); --drop-bg: rgb(255 25
 
 /* ============ 14/12/2026 · 5.ª RONDA ============ */
 .grain { --pv: 0; }
-/* Menús laterales (y el adelanto de la home): esquinas casi rectas */
-@media (min-width: 820px) {
-  .side, .ap__ring.ap__barrel, .ap__ring, .peek { border-radius: 3px !important; }
-}
+
 /* About · recorrido: la rueda va siempre debajo del texto. El alto ya no es fijo (vh): lo marca la
    etapa más alta, y el arco (86 px visibles) queda a 26 px de su última línea en cualquier pantalla */
 @media (min-width: 820px) {
@@ -359,3 +356,6 @@ body[data-route='home'] { --glass: rgb(243 242 238 / .11); --drop-bg: rgb(255 25
 .ap__contact .copy { margin-top: clamp(28px, 6vh, 64px); }
 .nav__panel .copy { padding: 14px 2px 0; }
 @media (min-width: 820px) { .nav__panel .copy { display: none; } }
+/* 15/12/2026 · aviso pequeño en un caso (p. ej., «Proyecto propio, no oficial.» en McDonald's 3 A.M.) */
+.p__info .p__note { grid-column: -2 / -1; margin: -8px 0 0; font-size: 9px; letter-spacing: .04em; text-transform: uppercase; color: var(--mute); opacity: .8; }
+.pm .pm__note { margin: -6px 0 14px; font-size: 9px; letter-spacing: .04em; text-transform: uppercase; color: var(--mute); opacity: .8; }

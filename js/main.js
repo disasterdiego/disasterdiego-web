@@ -314,7 +314,7 @@ const setNight = on => {
   nightOn = on;
   document.documentElement.classList.toggle('is-night', on);
   nightBtn.setAttribute('aria-pressed', on);
-  document.querySelector('meta[name=theme-color]').content = on ? '#111110' : '#e0dfdc';
+  document.querySelector('meta[name=theme-color]').content = on ? '#111110' : '#eeeeeb';
   try { localStorage.setItem('dd-night', on ? '1' : '0'); } catch {}
 };
 setNight(nightOn);

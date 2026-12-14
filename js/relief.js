@@ -39,7 +39,15 @@ vec2 toUv(vec2 p){ return (p - uFit.xy)/uFit.zw; }
 float luma(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }
 // Ronda 16e: solo bajan las altas luces y los blancos (sombras y medios, como en la foto).
 // Se aplica a las dos fotos para que el corte entre ellas siga casando
-vec3 lows(vec3 c){ float L = luma(c), Lh = L < .45 ? L : .45 + (L - .45)*.74; return c*(Lh/max(L, 1e-3)); }
+// 15/12/2026: la home pasa al blanco del papel (antes la curva dejaba la pared en gris #d2d1ce).
+// La pared queda exactamente en el papel; por encima (los brillos del mármol) se comprime mucho para
+// que la piedra no se queme, y por debajo se oscurecen un poco los medios para que el relieve se lea.
+vec3 lows(vec3 c){
+  float L = luma(c), W = luma(PD), Lh = L;
+  if(L > W) Lh = W + (L - W)*.32;
+  else if(L > .45) Lh = L - .045*sin(3.14159*(L - .45)/(W - .45));
+  return c*(Lh/max(L, 1e-3));
+}
 // Ronda 16g. El fondo de la página es el mismo gris que toma la pared de las fotos (de día y de noche),
 // así no hay salto. Además, lejos de la figura la pared se funde poco a poco con ese gris liso
 // (elipses generosas para cabeza y hombros): solo cuentan la silueta y el retrato.

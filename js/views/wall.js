@@ -361,7 +361,7 @@ export function mountWall(root, { row = false, index } = {}) {
       gl.uniform1f(U.uScale, c.scale);
       gl.uniform2f(U.uCover, ir > fr ? fr / ir : 1, ir > fr ? 1 : ir / fr);
       gl.uniform1f(U.uWash, c.wash);
-      if (night) gl.uniform3f(U.uPaper, .075, .075, .072); else gl.uniform3f(U.uPaper, .878, .875, .863); // #e0dfdc, el fondo
+      if (night) gl.uniform3f(U.uPaper, .075, .075, .072); else gl.uniform3f(U.uPaper, .953, .949, .933);
       gl.uniform1f(U.uRadius, 7);
       gl.uniform1f(U.uReady, T.ready);
       gl.uniform1f(U.uLens, 1);

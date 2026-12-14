@@ -93,9 +93,10 @@ function mobileCase(root, p) {
   head.after(hero);
   hero.classList.add('pm__hero');
   const facts = [[tr('Cliente', 'Client'), p.client], [tr('Rol', 'Role'), p.role], [tr('Fecha', 'Date'), p.date]].filter(f => f[1]);
-  const more = [...ps.slice(1).map(x => x.textContent), ...(info ? [...info.querySelectorAll(':scope > p')].map(x => x.textContent) : [])].filter(Boolean);
+  const more = [...ps.slice(1).map(x => x.textContent), ...(info ? [...info.querySelectorAll(':scope > p:not(.p__note)')].map(x => x.textContent) : [])].filter(Boolean);
   const html = `<div class="pm">
     ${facts.length ? `<dl class="pm__facts">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
+    ${p.note ? `<p class="p__note pm__note">${esc(L(p, 'note'))}</p>` : ''}
     ${ps[0] ? `<p class="pm__lead">${esc(ps[0].textContent)}</p>` : ''}
     ${more.length ? `<button type="button" class="pm__btn" data-fold aria-expanded="false" aria-controls="pm-more"><span>${tr('Leer el caso', 'Read the case')}</span><i></i></button>
     <div class="pm__more" id="pm-more">${more.map(t => `<p>${esc(t)}</p>`).join('')}</div>` : ''}
@@ -143,6 +144,7 @@ export function mountProject(root, route) {
           <div><dt>${tr('Fecha', 'Date')}</dt><dd>${esc(p.date)}</dd></div>
           <div><dt>${tr('Cliente', 'Client')}</dt><dd>${esc(p.client)}</dd></div>
         </dl>
+        ${p.note ? `<p class="p__note">${esc(L(p, 'note'))}</p>` : ''}
       </div>` : ''}
       ${p.blocks.map(blockHTML).join('')}
       ${p.foot1 ? `<div class="p__cols p__foot" data-reveal><p>${esc(L(p, 'foot1'))}</p><p>${esc(L(p, 'foot2'))}</p></div>` : ''}

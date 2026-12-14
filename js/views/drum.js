@@ -118,33 +118,58 @@ export function mountDrum(host, { index, open, items }) {
     return t;
   });
 
-  // Geometría del tambor: filas con el contenido en distinto orden; cada fila da la vuelta
-  // completa con un número entero de repeticiones y el hueco justo
+  // Geometría del tambor
+  // 15/12/2026: nunca se ve la misma pieza dos veces a la vez. Cada fila es una cinta: solo tiene
+  // puestas las piezas que caen en su tramo visible (más un margen) y, al girar, la pieza que sale
+  // por un lado se suelta y por el otro entra una que no esté ya puesta en ninguna fila. Con poco
+  // material no caben cuatro filas sin repetir: se ponen las que el contenido llena (con 22 piezas,
+  // 3 en escritorio y 4 en móvil); al sumar contenido vuelven a ser cuatro solas
   const narrow = isNarrow();
   const FOV = (narrow ? 64 : 46) * Math.PI / 180, F0 = 1 / Math.tan(FOV / 2), CAM = narrow ? .4 : 1.3;
-  // 14/12/2026: cuatro filas (antes cinco) y algo más de zoom. El alto de fila ya no sale del
-  // número de piezas: las cuatro filas llenan el alto de la pantalla en la pared del fondo (un
-  // poco más, para que la de arriba y la de abajo asomen cortadas). Cada fila da la vuelta con
-  // las piezas justas (REP) y, para cerrarla sin huecos, todas se reencuadran lo mismo (CROP)
-  const R = 3.4, GAP = .07, ROWS = 4, NS = SLOTS.length, FILL = narrow ? .92 : 1.04;
+  const R = 3.4, GAP = .07, NS = SLOTS.length, FILL = narrow ? .92 : 1.04, FISH = narrow ? .06 : .09;
   const sumR = SLOTS.reduce((a, c) => a + ratioOf(c.ratio), 0);
-  const H = (2 * (R + CAM) / F0 * FILL - GAP * 1.6 * (ROWS - 1)) / ROWS;
-  const CIRC = 2 * Math.PI * R, REP = Math.max(1, Math.round(CIRC / (H * sumR + GAP * NS)));
-  const CROP = (CIRC / REP - GAP * NS) / (H * sumR);
-  const rows = Array.from({ length: ROWS }, (_, r) => {
-    // Cada fila empieza en un punto distinto de la lista (repartidos por la proporción áurea)
-    // y van en sentidos alternos: la misma pieza no coincide con su copia de la fila de al lado
-    const shift = Math.round(3 + r * NS * .382) % NS, rev = r % 2 === 1;
-    const seq = Array.from({ length: NS }, (_, k) => mod(rev ? shift - k : shift + k, NS));
-    const items = [];
-    let a = 0;
-    for (let rep = 0; rep < REP; rep++) for (const sidx of seq) {
-      const w = H * ratioOf(SLOTS[sidx].ratio) * CROP, da = w / R;
-      items.push({ i: SLOTS[sidx].i, s: sidx, a0: a, a1: a + da, hov: 0, pop: 0, w });
-      a += da + GAP / R;
+  const rowH = n => (2 * (R + CAM) / F0 * FILL - GAP * 1.6 * (n - 1)) / n;
+  // Medio ángulo del tambor que entra en pantalla (con el zoom out de al desplazarse y un margen)
+  // (cada fotograma, con el zoom del momento; +0,05 por la curva de los bordes al girar rápido)
+  const winAt = (asp, ff) => { const hx = asp / ff, ph = Math.atan(hx); return ph + Math.asin(Math.min(1, hx * CAM / (R * Math.hypot(1, hx)))) + .05; };
+  let WIN = winAt(host.clientWidth / Math.max(1, host.clientHeight), F0 * (1 - FISH));
+  // ¿Llena el contenido el tramo visible de todas las filas (más la pieza más ancha que va entrando)?
+  const maxR = Math.max(...SLOTS.map(c => ratioOf(c.ratio)));
+  const fits = (n, h) => n * (2 * WIN * R + h * (maxR + sumR / NS) / 2 + GAP) <= h * sumR + GAP * NS;
+  let ROWS = 4;
+  while (ROWS > 3 && !fits(ROWS, rowH(ROWS))) ROWS--;
+  // En pantallas muy anchas, con tres filas aún faltaría material: las piezas crecen un poco
+  let H = rowH(ROWS);
+  while (!fits(ROWS, H) && H < rowH(ROWS) * 1.6) H *= 1.04;
+  const CROP = 1;
+  const used = new Uint8Array(NS);
+  const rows = Array.from({ length: ROWS }, (_, r) => ({
+    y: ((ROWS - 1) / 2 - r) * (H + GAP * 1.6), items: [], off: 0,
+    speed: [.045, -.032, .055, -.04][r] * (narrow ? 1.3 : 1), k: [.86, 1, 1.12, .94][r],
+    nx: Math.round(r * NS / ROWS) % NS, pv: mod(Math.round(r * NS / ROWS) - 1, NS),
+  }));
+  const mk = (sidx, a, pin) => { const w = H * ratioOf(SLOTS[sidx].ratio), da = w / R; used[sidx]++; return { i: SLOTS[sidx].i, s: sidx, a0: a, a1: a + da, hov: 0, pop: 0, w, pin }; };
+  // Siguiente pieza libre en el orden de la fila (hacia delante o hacia atrás)
+  const take = (row, dir) => {
+    for (let k = 0; k < NS; k++) {
+      const s = dir > 0 ? mod(row.nx + k, NS) : mod(row.pv - k, NS);
+      if (!used[s]) { if (dir > 0) row.nx = s + 1; else row.pv = s - 1; return s; }
     }
-    return { y: ((ROWS - 1) / 2 - r) * (H + GAP * 1.6), items, off: 0, speed: [.045, -.032, .055, -.04, .036][r] * (narrow ? 1.3 : 1), k: [.86, 1, 1.12, .94, 1.06][r] };
-  });
+    // Sin piezas libres (pantallas muy anchas): la que lleve más tiempo sin salir en esta fila
+    const s = dir > 0 ? mod(row.nx++, NS) : mod(row.pv--, NS);
+    return s;
+  };
+  const drop = it => { used[it.s]--; };
+  const fill = (row, base) => {
+    const lo = base - WIN, hi = base + WIN, its = row.items;
+    while (its.length && its[0].a1 < lo - .05 && !its[0].pin) drop(its.shift());
+    while (its.length && its[its.length - 1].a0 > hi + .05 && !its[its.length - 1].pin) drop(its.pop());
+    if (!its.length) { const s = take(row, 1), it = mk(s, base, false); its.push(it); }
+    let guard = 0;
+    while (its[its.length - 1].a1 + GAP / R < hi && guard++ < 64) its.push(mk(take(row, 1), its[its.length - 1].a1 + GAP / R, false));
+    while (its[0].a0 - GAP / R > lo && guard++ < 128) { const s = take(row, -1), w = H * ratioOf(SLOTS[s].ratio) / R; its.unshift(mk(s, its[0].a0 - GAP / R - w, false)); }
+  };
+  rows.forEach(row => fill(row, 0));
 
   let W = 1, Hh = 1;
   const proj = new Float32Array(16);
@@ -217,10 +242,20 @@ export function mountDrum(host, { index, open, items }) {
     focusSet = Array.isArray(v) ? new Set(v) : null;
     focusI = focusSet ? -1 : v;
     if (!focusSet && v < 0) return;
-    const row = rows[Math.floor((ROWS - 1) / 2)], turn = flow.target / STEP * .5;
-    let best = null, bd = 1e9;
-    for (const it of row.items) if (focusSet ? focusSet.has(it.i) : it.i === v) { const d = wrapA((it.a0 + it.a1) / 2 - rowAng(row, turn)); if (Math.abs(d) < Math.abs(bd)) { bd = d; best = it; } }
-    if (best) flow.to(flow.target + bd / row.k / .5 * STEP);
+    const turn = flow.target / STEP * .5, want = it => (focusSet ? focusSet.has(it.i) : it.i === v);
+    rows.forEach(r => r.items.forEach(it => { it.pin = false; }));
+    let best = null, bd = 1e9, brow = null;
+    for (const row of rows) for (const it of row.items) if (want(it)) { const d = wrapA((it.a0 + it.a1) / 2 - rowAng(row, turn)); if (Math.abs(d) < Math.abs(bd)) { bd = d; best = it; brow = row; } }
+    // Si no está puesta en ninguna fila, entra en la central justo detrás del borde y se acerca
+    if (!best) {
+      const s0 = SLOTS.findIndex(sl => (focusSet ? focusSet.has(sl.i) : sl.i === v));
+      if (s0 < 0) return;
+      brow = rows[Math.floor((ROWS - 1) / 2)];
+      const its = brow.items, last = its[its.length - 1];
+      best = mk(s0, last.a1 + GAP / R, true); its.push(best);
+      bd = wrapA((best.a0 + best.a1) / 2 - rowAng(brow, turn));
+    } else best.pin = true;
+    flow.to(flow.target + bd / brow.k / .5 * STEP);
   };
 
   let playing = null, lastLabel = '', shownI = -2, autoK = 1, kNow = 0;
@@ -234,7 +269,8 @@ export function mountDrum(host, { index, open, items }) {
     // Con el ratón encima, todas las filas aflojan (ninguna se para); con el índice o
     // arrastrando, quietas para poder elegir
     autoK = damp(autoK, reduced || focusI >= 0 || focusSet || flow.dragging ? 0 : mx >= 0 ? .3 : 1, 3, dt);
-    for (const row of rows) row.off += row.speed * dt * autoK;
+    WIN = winAt(aspect, f);
+    for (const row of rows) { row.off += row.speed * dt * autoK; fill(row, rowAng(row, turn)); }
     const h = mx >= 0 && !flow.dragging ? pickAt(mx, my, turn) : null;
     const hi = h ? h.it : null;
     if ((h && h.it) !== (hov && hov.it)) {
@@ -261,7 +297,7 @@ export function mountDrum(host, { index, open, items }) {
     kNow = edgeAmt(vel, 0, .95);
     gl.uniform1f(U.uK, kNow);
     const nt = document.documentElement.classList.contains('is-night');
-    if (nt) gl.uniform3f(U.uPaper, .067, .067, .065); else gl.uniform3f(U.uPaper, .878, .875, .863); // #e0dfdc, el fondo
+    if (nt) gl.uniform3f(U.uPaper, .067, .067, .065); else gl.uniform3f(U.uPaper, .933, .933, .922);
     gl.activeTexture(gl.TEXTURE0); gl.uniform1i(U.uTex, 0);
     // Las piezas que crecen se pintan al final, la más grande encima
     // La pieza que viaja al visor no se queda pintada debajo (nada de copias)
@@ -315,7 +351,7 @@ export function mountDrum(host, { index, open, items }) {
 
   return {
     enter: v => bring(v),
-    leave: () => { focusI = -1; focusSet = null; },
+    leave: () => { focusI = -1; focusSet = null; rows.forEach(r => r.items.forEach(it => { it.pin = false; })); },
     pick: v => { bring(v); },
     off() {
       alive = false; stop(); flow.destroy(); setCursorLabel('');

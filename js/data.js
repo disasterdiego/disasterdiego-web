@@ -151,6 +151,8 @@ const advertising = [
     info1: "McDonald’s ampliaba su horario hasta las tres de la madrugada. Había que contarlo sin que pareciera un cartel de horarios, y que se leyera de noche y desde el coche.",
     info2: "La respuesta llevaba toda la vida a la vista: la M. Girada noventa grados, es un 3. No añadimos nada, solo cambiamos el punto de vista.",
     role: "CREATIVE ART DIRECTION", client: "MCDONALD’S ESPAÑA // TBWA\\ESPAÑA",
+    // 15/12/2026: aviso discreto al pie del bloque de datos (lo pidió Diego)
+    note: "Proyecto propio, no oficial.", note_en: "Self-initiated project, not official.",
     hero: media(`${M3V}/01_spot.mp4`, { ratio: '16/9' }),
     blocks: [
       ...['02a_print_autovia', '02b_print_barrio', '02c_print_hospital', '02d_print_playa', '02e_print_ocio'].map(n => media(`${M3}/${n}.webp`, { ratio: '3200/1692' })),
