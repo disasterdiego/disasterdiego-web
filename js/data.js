@@ -307,22 +307,24 @@ export const ABOUT = {
   bio: "Entre el Diego que es y el que le gustaría ser solo hay un disaster. De ahí sale Disasterdiego, la firma de Diego González, director de arte creativo en TBWA\\ESPAÑA, donde trabaja para McDonald’s, PepsiCo, Netflix, Disney y F1. Lo suyo es llevar una idea de la cabeza al píxel sin que se pierda nada por el camino. Casi nada: lo que se pierde se llama disaster. Fuera de la agencia hace lo mismo con ideas propias, retos y proyectos entre amigos.",
   bio_en: "Between the Diego he is and the Diego he’d like to be, there’s only one disaster. That’s where Disasterdiego comes from: the signature of Diego González, creative art director at TBWA\\ESPAÑA, working on McDonald’s, PepsiCo, Netflix, Disney and F1. His thing is taking an idea from head to pixel without losing anything on the way. Almost anything: what gets lost is called the disaster. Outside the agency he does the same with ideas of his own, challenges and projects among friends.",
   brands: ["McDonald's", 'Monopoly', 'Doritos', 'PepsiCo', 'Pepsi', 'Formula 1', 'Cheetos', 'Marvel Studios', 'Dragon Ball', 'Netflix', 'Club de Creativos'],
-  // Logos en monocromo; las marcas sin archivo salen como palabra
+  // Logos (14/12/2026, 4.ª ronda): todos en silueta de un solo color, como un vector en positivo
+  // (o en línea, si el logo es de contorno), sacados de sus originales y guardados en la web.
+  // El color lo pone la web (negro de día, claro de noche). Dragon Ball lleva el de Dragon Ball Super
   logos: {
-    "McDonald's": MCD,
-    'Formula 1': 'https://upload.wikimedia.org/wikipedia/commons/3/33/F1.svg',
-    'Marvel Studios': 'https://upload.wikimedia.org/wikipedia/commons/b/b9/Marvel_Logo.svg',
-    // 14/12/2026: Doritos y Cheetos salen de los archivos de sus casos; el c de c ya estaba en
-    // la web. Monopoly, PepsiCo, Pepsi y Netflix no están en ningún proyecto: de Wikimedia,
-    // como McDonald’s, F1 y Marvel
-    Doritos: 'assets/logos/doritos.webp',
-    Cheetos: 'assets/logos/cheetos.webp',
-    'Club de Creativos': 'assets/logos/logo_cdec.svg',
-    Monopoly: 'https://upload.wikimedia.org/wikipedia/commons/1/1d/Monopoly_logo_white_border.svg',
-    PepsiCo: 'https://upload.wikimedia.org/wikipedia/commons/a/a6/PepsiCo_logo.svg',
-    Pepsi: 'https://upload.wikimedia.org/wikipedia/commons/6/68/Pepsi_2023.svg',
-    Netflix: 'https://upload.wikimedia.org/wikipedia/commons/0/08/Netflix_2015_logo.svg',
+    "McDonald's": 'assets/logos/mono/mcdonalds.png',
+    Monopoly: 'assets/logos/mono/monopoly.png',
+    Doritos: 'assets/logos/mono/doritos.png',
+    PepsiCo: 'assets/logos/mono/pepsico.png',
+    Pepsi: 'assets/logos/mono/pepsi.png',
+    'Formula 1': 'assets/logos/mono/f1.png',
+    Cheetos: 'assets/logos/mono/cheetos.png',
+    'Marvel Studios': 'assets/logos/mono/marvel.png',
+    'Dragon Ball': 'assets/logos/mono/dragonball-super.png',
+    Netflix: 'assets/logos/mono/netflix.png',
+    'Club de Creativos': 'assets/logos/mono/cdec.png',
   },
+  // Marcas con trabajo en camino: su ficha dice «Próximamente» aunque compartan cliente con otras
+  soon: ['Pepsi', 'Dragon Ball'],
   short: 'Director de arte. Publicidad, diseño y contenido para marcas que no se conforman con lo correcto.',
   short_en: 'Art director. Advertising, design and content for brands that won’t settle for merely correct.',
   now: { what: 'Creative Art Director', where: 'TBWA\\ESPAÑA' },

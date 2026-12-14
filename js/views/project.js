@@ -12,6 +12,7 @@ import { fxHide } from '../fx.js';
 import { tr, T, L, getLang } from '../i18n.js';
 import { premios } from '../premios.js';
 import { vicon, playIcon } from '../vicons.js';
+import { wantSound, setWantSound, playAudible, onFirstGesture } from '../vsound.js';
 
 const isCloudGif = u => u.includes('res.cloudinary.com') && u.includes('/image/upload/') && /\.gif$/i.test(u);
 const ytId = u => u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/)?.[1];
@@ -264,6 +265,28 @@ export function mountProject(root, route) {
   const ioNear = new IntersectionObserver(es => es.forEach(e => { const f = e.target.querySelector('iframe[data-lazy-src]'); if (!f) return; if (e.isIntersecting) wantLive(f); else liveQ.delete(f); }), { root, rootMargin: '50% 0px' });
   root.querySelectorAll('.m--3d').forEach(el => ioNear.observe(el));
 
+  // Sonido (14/12/2026, 4.ª ronda): los vídeos con sonido empiezan sonando; solo uno a la vez.
+  // Si el navegador no deja (enlace directo, sin clic previo), arrancan en silencio y el sonido se
+  // pone en tu primer clic. Al clicar encima del vídeo se pone o se quita (js/vsound.js)
+  let loud = null, offGesture = null;
+  const setSoundBtn = (box, on) => { const b = box.querySelector(':scope > .m__sound'); if (b) { b.innerHTML = on ? `${SOUND_ON}<span>${tr('Sonido sí', 'Sound on')}</span>` : `${SOUND_OFF}<span>${tr('Sonido no', 'Sound off')}</span>`; b.classList.toggle('is-on', on); } };
+  const hush = keep => root.querySelectorAll('.m > .m__sound').forEach(b => { const box = b.parentElement; if (box === keep) return; const v = box.querySelector(':scope > video'); if (v && !v.muted) { v.muted = true; setSoundBtn(box, false); } });
+  const startAudible = box => {
+    const v = box.querySelector(':scope > video');
+    const want = wantSound() && (!loud || loud === box || !loud.isConnected);
+    if (want) { hush(box); loud = box; }
+    playAudible(v, want).then(ok => {
+      setSoundBtn(box, ok);
+      if (want && !ok && !offGesture) offGesture = onFirstGesture(e => {
+        offGesture = null;
+        // Si el primer clic cae en un vídeo con sonido, ya lo resuelve el clic; si no, suena el que tocaba
+        if (e?.target?.closest?.('.m')?.querySelector(':scope > .m__sound')) return;
+        const b = loud && loud.isConnected ? loud : null, vv = b?.querySelector(':scope > video');
+        if (vv && wantSound() && !vv.paused) { vv.muted = false; setSoundBtn(b, true); }
+      });
+    });
+  };
+
   // Entrada de medios y arranque perezoso
   const io = new IntersectionObserver(es => es.forEach(e => {
     const el = e.target;
@@ -272,7 +295,7 @@ export function mountProject(root, route) {
       const v = el.querySelector('video');
       if (v) {
         if (v.dataset.src) { v.src = v.dataset.src; delete v.dataset.src; }
-        v.play().catch(() => {});
+        if (el.querySelector(':scope > .m__sound')) startAudible(el); else v.play().catch(() => {});
       }
       const f = el.querySelector('iframe[data-srcdoc]');
       if (f) { f.srcdoc = EMBEDS[f.dataset.srcdoc]; delete f.dataset.srcdoc; }
@@ -281,16 +304,19 @@ export function mountProject(root, route) {
     } else {
       const v = el.querySelector('video');
       if (v && !v.paused) v.pause();
+      if (el === loud) loud = null;
     }
   }), { root, threshold: .08, rootMargin: '0px 0px -4% 0px' });
   root.querySelectorAll('[data-reveal]').forEach(el => io.observe(el));
 
   const onClick = e => {
-    const s = e.target.closest('.m__sound');
-    if (s) {
-      const v = s.parentElement.querySelector('video');
-      v.muted = !v.muted;
-      s.innerHTML = v.muted ? `${SOUND_OFF}<span>${tr('Sonido no', 'Sound off')}</span>` : `${SOUND_ON}<span>${tr('Sonido sí', 'Sound on')}</span>`;
+    // Clic en la banda de sonido o en cualquier parte del vídeo: pone o quita el sonido
+    const box = e.target.closest('.m');
+    if (box && box.querySelector(':scope > .m__sound') && !e.target.closest('a, iframe, [data-play]')) {
+      const v = box.querySelector(':scope > video'), on = v.muted;
+      setWantSound(on);
+      if (on) { hush(box); loud = box; }
+      v.muted = !on; setSoundBtn(box, on);
       v.play().catch(() => {});
       return;
     }
@@ -440,7 +466,7 @@ export function mountProject(root, route) {
     removeEventListener('keydown', onKey); removeEventListener('resize', onResize);
     pulse.v = 0; pulse.raw = 0;
     map.destroy();
-    io.disconnect(); ioFar.disconnect(); ioNear.disconnect(); clearTimeout(liveT); liveQ.clear();
+    offGesture?.(); io.disconnect(); ioFar.disconnect(); ioNear.disconnect(); clearTimeout(liveT); liveQ.clear();
     timers.forEach(clearInterval);
     players.forEach(pl => { try { pl.destroy(); } catch {} });
     root.querySelectorAll('video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); });

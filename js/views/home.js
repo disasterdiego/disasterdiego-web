@@ -5,6 +5,7 @@ import { WORLDS, PROJECTS, DESIGN, CONTENT, ABOUT } from '../data.js';
 import { opt, esc, isNarrow, finePointer } from '../lib.js';
 import { mountRelief } from '../relief.js';
 import { tr, L } from '../i18n.js';
+import { fitLogo } from '../logofit.js';
 
 const isVideo = u => u.endsWith('.mp4') || u.includes('/video/upload/');
 const poster = (u, w = 420) => (isVideo(u) ? u.replace(/\.mp4$/i, '.jpg') : opt(u, w));
@@ -69,6 +70,8 @@ export function mountHome(root) {
     // Ronda 18: cada pieza entra por separado, con un pequeño desfase (--i)
     [...f.children].forEach((c, i) => c.style.setProperty('--i', i));
     f.querySelectorAll('.peek__wall > div, .peek__logos > li').forEach((c, i) => c.style.setProperty('--i', 2 + i * .6));
+    // Logos del adelanto de About: pequeños y con el mismo peso visual (los alargados, más bajos)
+    f.querySelectorAll('.peek__logos img').forEach(im => fitLogo(im, { area: 197, min: 6, max: 16 }));
     return (cache[id] = f);
   };
   // Con el navegador libre, se preparan todos (y se decodifican sus fotos) antes del primer hover

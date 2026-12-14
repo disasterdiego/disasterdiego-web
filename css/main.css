@@ -461,7 +461,8 @@ html { font-synthesis: none; }
    IDENTIDAD disasterIDego: fotocopia, tóner, papel vegetal
    ========================================================== */
 :root {
-  --paper: #eeeeeb; --ink: #0c0c0c; --mute: rgb(12 12 12 / .58); --line: rgb(12 12 12 / .22);
+  /* 14/12/2026 (4.ª ronda): el mismo gris liso que el fondo de la home (antes #eeeeeb con textura) */
+  --paper: #d2d1ce; --ink: #0c0c0c; --mute: rgb(12 12 12 / .58); --line: rgb(12 12 12 / .22);
   --vellum: rgb(240 240 237 / .62); --glass: rgb(240 240 237 / .74);
   --pixel: 'VT323', 'Space Mono', monospace; --r: 2px;
 }

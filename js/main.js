@@ -3,7 +3,6 @@ import { ticker, lerp, damp, finePointer, reduced, esc, opt } from './lib.js';
 import { initFx, fxHide } from './fx.js';
 import { runIntro } from './intro.js';
 import { runIntroNueva } from './intro2.js';
-import { initScan } from './scan.js';
 import { sound } from './sound.js';
 import { onCursorChange, glassMap } from './cursor-mode.js';
 import { initDisaster } from './disaster2.js';
@@ -17,7 +16,6 @@ import { mountLab } from './views/lab.js';
 import { mountPoints } from './views/points.js';
 import { mountCabeza } from './views/cabeza.js';
 import { mountFoco } from './views/foco.js';
-import { pulse } from './flow.js';
 import { tr, getLang, setLang, onLang } from './i18n.js';
 import { smoothScroll } from './smooth.js';
 import './lq.js';
@@ -25,7 +23,8 @@ import { vicon, playIcon } from './vicons.js';
 
 const $ = id => document.getElementById(id);
 const view = $('view');
-initScan();
+// 14/12/2026 (4.ª ronda): sin la textura de papel escaneado (.grain y .scan, dos capas fijas por
+// encima de toda la web). Todo queda en el mismo gris liso de la home y hay menos que componer
 const COUNTS = { advertising: PROJECTS.advertising.length, design: DESIGN.length, content: CONTENT.length };
 
 // ---------- Contacto ----------
@@ -265,13 +264,8 @@ const wait = ms => new Promise(r => setTimeout(r, reduced ? 20 : ms));
 const hudT = $('hud-t'), hudL = $('hud-l');
 const lensFor = () => '';
 const hud = $('hud'), hudC = $('hud-c');
-{
-  let pv = 0, lastPv = -1;
-  ticker.add(dt => {
-    pv = damp(pv, Math.min(1, Math.abs(pulse.v)), 6, dt);
-    if (Math.abs(pv - lastPv) > .004) { lastPv = pv; document.documentElement.style.setProperty('--pv', pv.toFixed(3)); }
-  });
-}
+// (--pv, que solo movía la opacidad del grano, ya no se escribe: cada cambio en :root recalculaba
+// los estilos de toda la página mientras hacías scroll)
 const sunMadrid = now => {
   const rad = Math.PI / 180, lat = 40.4168, lon = -3.7038;
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now).split('-').map(Number);
@@ -301,7 +295,7 @@ const setNight = on => {
   nightOn = on;
   document.documentElement.classList.toggle('is-night', on);
   nightBtn.setAttribute('aria-pressed', on);
-  document.querySelector('meta[name=theme-color]').content = on ? '#111110' : '#eeeeeb';
+  document.querySelector('meta[name=theme-color]').content = on ? '#111110' : '#d2d1ce';
   try { localStorage.setItem('dd-night', on ? '1' : '0'); } catch {}
 };
 setNight(nightOn);

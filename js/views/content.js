@@ -12,6 +12,7 @@ import { openLightbox, closeLightbox } from '../lightbox.js';
 import { ticker, damp, wrap, mod, clamp, opt, esc, isNarrow, bindDrag, reduced } from '../lib.js';
 import { tr, L } from '../i18n.js';
 import { mountDrum } from './drum.js';
+import { wantSound, setWantSound, playAudible, onFirstGesture } from '../vsound.js';
 
 const isVideo = u => u.endsWith('.mp4') || u.includes('/video/upload/');
 export const ratioOf = r => { const [a, b] = String(r).split('/').map(Number); return a / b; };
@@ -115,7 +116,10 @@ function mountFeed(root, { index }) {
   const $ = id => root.querySelector(id);
   const comments = $('#comments');
   const orbs = [...root.querySelectorAll('#orbs span')];
-  let muted = true, cur = -1, p = 0, tp = 0, snapT = 0, dir = 1;
+  // Feed con sonido (14/12/2026, 4.ª ronda): el clip activo suena desde el principio si el navegador
+  // deja; si no, suena en tu primer clic. «Off» en la barra lo quita para los siguientes
+  let muted = !wantSound(), cur = -1, p = 0, tp = 0, snapT = 0, dir = 1, offGesture = null;
+  const showSnd = on => { $('#r-snd').querySelector('span').textContent = on ? 'On' : 'Off'; $('#r-snd').classList.toggle('is-on', on); };
   const dur = {};
 
   const go = i => { tp += wrap(i - mod(tp, n), n); };
@@ -170,18 +174,26 @@ function mountFeed(root, { index }) {
       if (!k.v) return;
       if (j === i) {
         if (k.v.dataset.src) { k.v.src = k.v.dataset.src; delete k.v.dataset.src; }
-        k.v.muted = muted;
-        k.v.play().catch(() => {});
+        playAudible(k.v, !muted).then(ok => {
+          if (cur !== j) return;
+          showSnd(ok);
+          if (!muted && !ok && !offGesture) offGesture = onFirstGesture(e => {
+            offGesture = null;
+            if (e?.target?.closest?.('#r-snd')) return; // ese clic ya cambia el sonido
+            const v = clips[cur]?.v;
+            if (v && !muted && !v.paused) { v.muted = false; showSnd(true); }
+          });
+        });
       } else if (!k.v.paused) k.v.pause();
     });
   };
 
   const toggleSound = () => {
-    muted = !muted;
     const v = clips[cur]?.v;
+    muted = v ? !v.muted : !muted; // el botón cambia lo que suena de verdad
+    setWantSound(!muted);
     if (v) { v.muted = muted; v.play().catch(() => {}); }
-    $('#r-snd').querySelector('span').textContent = muted ? 'Off' : 'On';
-    $('#r-snd').classList.toggle('is-on', !muted);
+    showSnd(!muted);
   };
   const setComments = on => {
     comments.classList.toggle('is-open', on);
@@ -293,7 +305,7 @@ function mountFeed(root, { index }) {
     jump(i) { tp = p = i; },
     off() {
       stop();
-      offDrag();
+      offDrag(); offGesture?.();
       root.removeEventListener('wheel', onWheel);
       setCursorLabel('');
       clips.forEach(c => { if (c.v) { c.v.pause(); c.v.removeAttribute('src'); c.v.load(); } });

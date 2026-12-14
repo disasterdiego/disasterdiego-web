@@ -308,3 +308,25 @@ body[data-route='home'] { --glass: rgb(243 242 238 / .11); --drop-bg: rgb(255 25
 .peek__reel.is-loop.is-rev > div > div { animation-direction: reverse; }
 @keyframes beltN { to { transform: translateX(calc(-100% / var(--n, 2))); } }
 @media (prefers-reduced-motion: reduce) { .peek__reel.is-loop > div > div { animation: none; } }
+
+/* ==========================================================================
+   14/12/2026 · 4.ª RONDA
+   ========================================================================== */
+/* Recorrido: la escala gira en su propia capa (antes se repintaba entera en cada fotograma) y cada
+   etapa se desvanece y escala en la suya. El JS escribe transform y opacity directamente */
+.ap__scale { will-change: transform; transform: none; }
+.ap__stop { will-change: transform, opacity; opacity: 1; transform: none; }
+/* Design: el índice se ajusta al nombre más largo (antes tenía un ancho fijo pensado para las etiquetas) */
+@media (min-width: 820px) {
+  .view--design .side { width: max-content; min-width: 0; max-width: 260px; }
+  .view--design .side__item { width: auto; }
+}
+/* Home · adelanto de About: logos pequeños y minimalistas, todos en el mismo tono (siluetas de
+   assets/logos/mono), en un marco fino sin esquinas marcadas */
+.peek__logos { grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 2px 0 10px; }
+.peek__logos li { height: 34px; padding: 0 8px; border: 1px solid var(--hair) !important; border-radius: 3px; background-image: none !important; }
+.peek__logos img { width: auto; max-width: 78%; max-height: 17px; filter: none !important; mix-blend-mode: normal !important; opacity: .8; }
+.is-night .peek__logos img { filter: invert(1) !important; opacity: .82; }
+/* About: las siluetas ya vienen en un solo color; de noche, en claro */
+.ap__front img, .ap__front img.is-sil { filter: none; mix-blend-mode: normal; opacity: .9; }
+.is-night .ap__front img, .is-night .ap__front img.is-sil { filter: invert(.92); mix-blend-mode: normal; }

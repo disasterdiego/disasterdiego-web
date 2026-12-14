@@ -261,7 +261,7 @@ export function mountDrum(host, { index, open, items }) {
     kNow = edgeAmt(vel, 0, .95);
     gl.uniform1f(U.uK, kNow);
     const nt = document.documentElement.classList.contains('is-night');
-    if (nt) gl.uniform3f(U.uPaper, .067, .067, .065); else gl.uniform3f(U.uPaper, .953, .949, .933);
+    if (nt) gl.uniform3f(U.uPaper, .067, .067, .065); else gl.uniform3f(U.uPaper, .824, .820, .808); // #d2d1ce, el fondo
     gl.activeTexture(gl.TEXTURE0); gl.uniform1i(U.uTex, 0);
     // Las piezas que crecen se pintan al final, la más grande encima
     // La pieza que viaja al visor no se queda pintada debajo (nada de copias)

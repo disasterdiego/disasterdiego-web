@@ -5,6 +5,7 @@
 // 03 Recorrido: un anillo que se arrastra; lo que queda en el centro está enfocado.
 // 04 Premios. 05 Contacto.
 import { ABOUT, PROJECTS, SOCIALS } from '../data.js';
+import { fitLogo as fitBrand } from '../logofit.js';
 import { tr, L } from '../i18n.js';
 import { esc, ticker, damp, clamp, isNarrow, reduced, finePointer, getGL, program, fullscreenQuad, VS_FULL, texture, loadImage } from '../lib.js';
 
@@ -42,23 +43,17 @@ void main(){
 }`;
 
 // Proyectos de cada marca, buscados en el portfolio
-const KEYS = { "McDonald's": 'mcdonald', Monopoly: 'monopoly', Doritos: 'doritos', PepsiCo: 'doritos|cheetos', 'Formula 1': 'f1', Cheetos: 'cheetos', Marvel: 'avengers' };
+const KEYS = { "McDonald's": 'mcdonald', Monopoly: 'monopoly', Doritos: 'doritos', PepsiCo: 'doritos|cheetos', 'Formula 1': 'f1', Cheetos: 'cheetos', 'Marvel Studios': 'avengers', 'Club de Creativos': 'c de c|club de creativos' };
 const workFor = b => {
+  if (ABOUT.soon?.includes(b)) return []; // Pepsi y Dragon Ball: próximamente
   const re = new RegExp(KEYS[b] || b.toLowerCase(), 'i');
   return PROJECTS.advertising.filter(p => re.test(`${p.title} ${p.headerTitle || ''} ${p.client || ''} ${p.id}`));
 };
 
 // Logos de un solo color que en gris quedaban casi blancos: van en silueta
-const SIL = new Set(["McDonald's"]);
+const SIL = new Set(); // (14/12/2026: ya todos vienen en silueta, ver ABOUT.logos)
 // Mismo peso óptico para todos: a igual área, los alargados salen más bajos y los cuadrados más altos
-const fitLogo = im => {
-  const go = () => {
-    let ar = im.naturalWidth && im.naturalHeight ? im.naturalWidth / im.naturalHeight : 0;
-    if (!ar) { const r = im.getBoundingClientRect(); ar = r.height ? r.width / r.height : 3; }
-    im.style.height = `${Math.round(clamp(Math.sqrt(5200 / ar), 26, 62))}px`;
-  };
-  im.complete ? go() : im.addEventListener('load', go, { once: true });
-};
+const fitLogo = im => fitBrand(im, { area: 3450, min: 24, max: 60 }); // mismo peso visual (js/logofit.js)
 
 const head = (i, extra = '') => `<header class="ap__head"><span class="ap__n">${pad(i + 1)}</span><h2>${L(SECTIONS[i], 'name')}</h2><span class="ap__d">◎ ${L(SECTIONS[i], 'dist')}</span>${extra}</header>`;
 
@@ -189,7 +184,7 @@ export function mountAbout(root) {
   }
 
   // ---------- 03 Recorrido: anillo arrastrable ----------
-  const dial = $('#ap-dial'), track = $('#ap-track'), stops = [...track.children];
+  const dial = $('#ap-dial'), track = $('#ap-track'), stops = [...track.children], scale = dial.querySelector('.ap__scale');
   let pos = 0, tpos = 0, drag = null;
   const maxPos = () => Math.max(0, stops.length - 1);
   on(dial, 'pointerdown', e => { drag = { x: e.clientX, p: tpos }; dial.setPointerCapture?.(e.pointerId); dial.classList.add('is-drag'); });
@@ -298,14 +293,19 @@ export function mountAbout(root) {
 
     // Recorrido: solo se escribe lo que cambia (antes, cada fotograma y en toda la página)
     if (dialOn || Math.abs(pos - tpos) > 1e-4) {
-      pos = damp(pos, tpos, drag ? 30 : 9, dt);
+      // Agarrado, el anillo va pegado al cursor (antes lo seguía suavizado y se quedaba atrás);
+      // al soltarlo, se acomoda con suavidad en la etapa más cercana
+      pos = drag ? tpos : damp(pos, tpos, 9, dt);
       if (Math.abs(pos - tpos) < 1e-4) pos = tpos;
       if (pos !== track._p) {
         track._p = pos;
         const sw = stops[0]?.offsetWidth || 240;
         track.style.transform = `translate3d(${(-pos * sw).toFixed(1)}px,0,0)`;
-        stops.forEach((s, i) => { const d = Math.min(Math.abs(i - pos), 2).toFixed(3); if (d !== s._d) { s._d = d; s.style.setProperty('--d', d); } });
-        dial.style.setProperty('--rot', `${(-pos * 24).toFixed(1)}deg`);
+        // 2.ª ronda 14/12: opacidad y escala directas en cada etapa (cada una va en su capa) y el giro
+        // directo en la escala. Antes se escribían variables CSS en el anillo: el navegador recalculaba
+        // todo lo de dentro y volvía a pintar un círculo de 1400 px en cada fotograma del arrastre
+        stops.forEach((s, i) => { const d = Math.min(Math.abs(i - pos), 2); const k = d.toFixed(3); if (k !== s._d) { s._d = k; s.style.opacity = (1 - d * .4).toFixed(3); s.style.transform = `scale(${(1 - d * .12).toFixed(4)})`; } });
+        scale.style.transform = `rotate(${(-pos * 24).toFixed(2)}deg)`;
       }
     }
     // Como el anillo de un objetivo: la escala corre y la aguja marca a qué distancia estás
