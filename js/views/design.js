@@ -51,7 +51,7 @@ export function mountDesign(root) {
   const col = document.createElement('div');
   col.className = 'dcol';
   root.append(col);
-  const index = createIndex(root, DESIGN.map(d => ({ title: L(d, 'title') })), {
+  const index = createIndex(root, DESIGN.map(d => ({ title: L(d, 'title'), tag: L(d, 'tag') })), {
     onEnter: i => api?.go(i),
     onPick: i => api?.go(i),
   });
@@ -86,7 +86,7 @@ function mountArco(host, index, col) {
       <div class="ar__dots" id="ar-dots" aria-hidden="true"></div>
       <div class="ar__info" aria-live="polite">
         <p class="ar__pills"><span class="ar__pill" id="ar-n"></span><span class="ar__pill" id="ar-tag"></span><span class="ar__pill" id="ar-k"></span></p>
-        <h2 id="ar-t"></h2><p class="ar__d" id="ar-d"></p>
+        <h2 id="ar-t"></h2><p class="ar__d" id="ar-d"></p><p class="ar__tools" id="ar-tools"></p>
       </div>
       ${guide()}
     </div>`);
@@ -142,6 +142,7 @@ function mountArco(host, index, col) {
     $('#ar-k').textContent = `${tr('Foto', 'Photo')} ${pad(k + 1)}/${pad(d.slides.length)}`;
     $('#ar-t').textContent = L(d, 'title');
     $('#ar-d').textContent = L(d, 'desc') || '';
+    $('#ar-tools').textContent = (d.tools || []).join(' · ');
     if (dots.childElementCount !== d.slides.length) dots.innerHTML = d.slides.map(() => '<i></i>').join('');
     [...dots.children].forEach((n, j) => n.classList.toggle('is-on', j === k));
   };

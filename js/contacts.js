@@ -1,7 +1,7 @@
 // HOJA DE CONTACTOS: todas las piezas de un proyecto de un vistazo, como la hoja de un
 // carrete. La que tenías delante va rodeada con lápiz rojo; tocar una te lleva a ella.
 import { tr } from './i18n.js';
-import { opt, esc } from './lib.js';
+import { opt, esc, posterOf } from './lib.js';
 
 const ytId = u => u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/|vi\/)([\w-]{11})/)?.[1];
 const pad = n => String(n).padStart(2, '0');
@@ -13,7 +13,7 @@ function thumbOf(m) {
   const cover = m.querySelector('.m__poster2');
   if (cover) return { src: cover.src.replace(/w_\d+/, 'w_520'), kind: 'Vídeo' };
   const v = m.querySelector(':scope > video');
-  if (v) { const u = v.dataset.src || v.currentSrc || v.src || ''; return { src: u.includes('/video/upload/') ? u.replace('/video/upload/', '/video/upload/c_limit,w_520,so_1/').replace(/\.mp4$/i, '.jpg') : '', kind: 'Vídeo' }; }
+  if (v) { const u = v.dataset.src || v.currentSrc || v.src || ''; return { src: /\.mp4($|\?)/i.test(u) || u.includes('/video/upload/') ? posterOf(u, 520, 1) : '', kind: 'Vídeo' }; }
   const img = m.querySelector(':scope > img:not(.m__poster2)');
   if (img) { const u = img.currentSrc || img.src; return { src: u.includes('res.cloudinary.com') ? u.replace(/w_\d+/, 'w_520') : opt(u, 520), kind: /\.gif/i.test(u) ? 'Gif' : 'Imagen' }; }
   return { src: '', kind: 'Interactivo' };

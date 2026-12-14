@@ -207,8 +207,9 @@ export function mountProject(root, route) {
   let lastY = 0, sv = 0;
 
   // Interactivos (IFRAME:, el trofeo y la caja de JMM, el giro del Monidero). Cada página se
-  // carga al asomar, de una en una, y se descarga entera al alejarse más de una pantalla. Las de
-  // JMM enseñan al momento su fotograma y solo montan el 3D (lo pesado) cuando las tocas.
+  // carga al acercarse (a media pantalla de distancia), de una en una, y se descarga entera al
+  // alejarse más de una pantalla. Las de JMM enseñan al momento su fotograma y montan el 3D en su
+  // propio hilo (embed/jmm/w3d.js), así que llegan listas sin frenar el scroll.
   const liveQ = new Set();
   let liveBusy = false, liveT = 0;
   const startLive = f => {
@@ -241,11 +242,11 @@ export function mountProject(root, route) {
     if (!liveQ.size) return;
     const vw = innerWidth, vh = innerHeight;
     for (const f of liveQ) {
-      // 14/12/2026: las páginas 3D ya son ligeras (enseñan su fotograma y montan el 3D al tocarlas),
-      // así que basta con que el bloque asome: no hace falta esperar a que pare el scroll
+      // 14/12/2026: el 3D ya no frena la página (va en su propio hilo), así que se prepara antes
+      // de que llegue: basta con que el bloque esté a menos de media pantalla
       const r = f.getBoundingClientRect();
-      const vis = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0)) * Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0));
-      if (liveBusy || vis <= 0) continue;
+      const near = r.top < vh * 1.5 && r.bottom > -vh * .5 && r.right > 0 && r.left < vw;
+      if (liveBusy || !near) continue;
       liveQ.delete(f);
       startLive(f);
       break;
@@ -255,6 +256,8 @@ export function mountProject(root, route) {
   const wantLive = f => { liveQ.add(f); if (!liveT) liveT = setTimeout(liveTick, 30); };
   const ioFar = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) { const f = e.target.querySelector('iframe'); if (f) { liveQ.delete(f); stopLive(f); } } }), { root, rootMargin: '100%' });
   root.querySelectorAll('.m--3d').forEach(el => ioFar.observe(el));
+  const ioNear = new IntersectionObserver(es => es.forEach(e => { const f = e.target.querySelector('iframe[data-lazy-src]'); if (!f) return; if (e.isIntersecting) wantLive(f); else liveQ.delete(f); }), { root, rootMargin: '50% 0px' });
+  root.querySelectorAll('.m--3d').forEach(el => ioNear.observe(el));
 
   // Entrada de medios y arranque perezoso
   const io = new IntersectionObserver(es => es.forEach(e => {
@@ -268,15 +271,11 @@ export function mountProject(root, route) {
       }
       const f = el.querySelector('iframe[data-srcdoc]');
       if (f) { f.srcdoc = EMBEDS[f.dataset.srcdoc]; delete f.dataset.srcdoc; }
-      const fl = el.querySelector('iframe[data-lazy-src]');
-      if (fl) wantLive(fl);
       const y = el.querySelector('[data-yt]');
       if (y) startLoop(y, players, timers);
     } else {
       const v = el.querySelector('video');
       if (v && !v.paused) v.pause();
-      const fl = el.querySelector('iframe[data-lazy-src]');
-      if (fl) liveQ.delete(fl);
     }
   }), { root, threshold: .08, rootMargin: '0px 0px -4% 0px' });
   root.querySelectorAll('[data-reveal]').forEach(el => io.observe(el));
@@ -433,7 +432,7 @@ export function mountProject(root, route) {
     removeEventListener('keydown', onKey); removeEventListener('resize', onResize);
     pulse.v = 0; pulse.raw = 0;
     map.destroy();
-    io.disconnect(); ioFar.disconnect(); clearTimeout(liveT); liveQ.clear();
+    io.disconnect(); ioFar.disconnect(); ioNear.disconnect(); clearTimeout(liveT); liveQ.clear();
     timers.forEach(clearInterval);
     players.forEach(pl => { try { pl.destroy(); } catch {} });
     root.querySelectorAll('video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); });

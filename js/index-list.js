@@ -11,7 +11,7 @@ export function createIndex(root, items, { href, onEnter, onLeave, onPick } = {}
   nav.className = 'side';
   nav.setAttribute('aria-label', 'Índice');
   nav.innerHTML = items.map((it, i) => {
-    const inner = `<span class="side__n">${pad(i + 1)}</span><span class="side__t">${esc(it.title)}</span>`;
+    const inner = `<span class="side__n">${pad(i + 1)}</span><span class="side__t">${esc(it.title)}</span>${it.tag ? `<span class="side__g">${esc(it.tag)}</span>` : ''}`;
     return href
       ? `<a class="side__item" href="${href(it)}" data-i="${i}" data-cursor-ui>${inner}</a>`
       : `<button class="side__item" type="button" data-i="${i}" data-cursor-ui>${inner}</button>`;

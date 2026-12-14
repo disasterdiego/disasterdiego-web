@@ -2,11 +2,10 @@
 // los fragmentos de shader que comparten (encuadre, luma, grano). Cada home vive en su
 // archivo y se carga solo al entrar.
 import { WORLDS, PROJECTS, DESIGN, CONTENT } from '../../data.js';
-import { opt, isNarrow, loadImage, texture } from '../../lib.js';
+import { opt, isNarrow, loadImage, texture, posterOf as poster } from '../../lib.js';
 
 export const pad = n => String(n).padStart(2, '0');
 const COUNT = { advertising: PROJECTS.advertising.length, design: DESIGN.length, content: CONTENT.length };
-const poster = (u, w) => (u.includes('/video/upload/') ? u.replace('/video/upload/', `/video/upload/c_limit,w_${w},so_2/`).replace(/\.mp4$/i, '.jpg') : opt(u, w));
 // Una imagen real por sección (nada inventado: portada, pieza de identidad, clip y retrato)
 export const SECTIONS = WORLDS.map((w, i) => ({
   id: w.id, label: w.label, n: pad(i + 1), count: COUNT[w.id] || 0,

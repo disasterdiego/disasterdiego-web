@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JMM · caja interactiva</title><style>
-html,body{margin:0;height:100%;background:#111;overflow:hidden}.m{position:relative;width:100%;height:100%}
+html,body{margin:0;height:100%;background:#111;overflow:hidden;-webkit-user-select:none;user-select:none}.m{position:relative;width:100%;height:100%}
 @font-face{font-family:JMM;src:url(bc.woff) format('woff');font-display:block}
 .t3{aspect-ratio:16/9;background:#111;touch-action:pan-y}
 .t3 i{position:absolute;top:0;bottom:0;width:50%;background:url(papel_negro.webp) center/cover}.t3 i+i{left:50%;background-image:url(papel_blanco.webp)}
@@ -18,8 +18,8 @@ html,body{margin:0;height:100%;background:#111;overflow:hidden}.m{position:relat
 @media(prefers-reduced-motion:reduce){.cue .hd{animation:none;offset-distance:50%}}
 
 .t3{aspect-ratio:auto!important;width:100vw;height:100vh}
-.pst{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;pointer-events:none;transition:opacity .3s}.pst.off{opacity:0}.wait .pst{animation:pw 1s ease-in-out infinite alternate}@keyframes pw{to{opacity:.82}}
-</style></head><body><figure class="m t3 cj" id="cj" style="margin:0"><div class="tp" aria-hidden="true"></div><img class="pst" src="poster_caja.webp" alt="" aria-hidden="true"></figure>
+.pst{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1;pointer-events:none;transition:opacity .3s}.pst.off{opacity:0}
+</style><script src="run3d.js"></script></head><body><figure class="m t3 cj" id="cj" style="margin:0"><div class="tp" aria-hidden="true"></div><img class="pst" src="poster_caja.webp" alt="" aria-hidden="true"></figure>
 <script>
 const cue=t=>`<div class="cue"><svg viewBox="0 0 300 74" aria-hidden="true"><path d="M14 10Q150 70 286 10M32 8L13 9L21 27M268 8L287 9L279 27"/><path class="hd" d="M-5 4V-13a4.5 4.5 0 0 1 9 0V-2l11 2.6q5 1.2 4.4 6L18 17q-.8 6-7 6H1q-4 0-6.4-3.4L-13 9q-2.6-4 .6-5.600T-5 7Z"/></svg>${t}</div>`;
 const el=document.getElementById('cj');el.insertAdjacentHTML('beforeend',cue('GÍRALA'));
@@ -27,20 +27,20 @@ for(const t of['pointerdown','keydown'])el.addEventListener(t,()=>el.classList.a
 const tp=el.querySelector('.tp');tp.textContent='DIGNIDAD EN OFERTA // '.repeat(4);
 // la cinta empieza donde la deja el 3D al montarse (así el paso del fotograma al 3D no salta)
 document.fonts.ready.then(()=>{if(!window.JMM3D){const w=tp.scrollWidth/4;tp.style.transform=`translateX(${-w+.906*w}px)`}});
-// 14/12/2026 · Antes el 3D se montaba nada más abrir la página: ~2,9 MB y casi medio segundo
-// con todo bloqueado (más en ordenadores lentos). Ahora se ve al instante su fotograma de reposo
-// (poster_*.webp, sacado del propio 3D) y el 3D de verdad se monta cuando alguien deja el ratón
-// encima un momento o lo toca. Mientras tanto, sus archivos se descargan sin ejecutarse.
+// 14/12/2026 · Se ve al instante su fotograma de reposo (poster_*.webp, sacado del propio 3D).
+// Donde se puede, el 3D se monta enseguida en su propio hilo (run3d.js + w3d.js) y la página no se
+// para; si el navegador no lo permite, se monta como antes: al dejar el ratón encima o al tocarlo.
 const pst=el.querySelector('.pst');let started=0,hov=0;
-const ready=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{el.classList.remove('wait');pst.classList.add('off')}));
-const go=()=>{if(started)return;started=1;clearTimeout(hov);el.classList.add('wait');const s=document.createElement('script');s.src='trofeo3d.js';s.onload=()=>{JMM3D.caja(el,{base:'',dpr:Math.min(devicePixelRatio,1.5),turn:y=>{const w=tp.scrollWidth/4,k=y*w/6.2832;tp.style.transform=`translateX(${-w+((k%w)+w)%w}px)`}}).then(ready).catch(()=>{el.querySelector('.cue').textContent='Tu navegador no puede mostrar el 3D'})};s.onerror=()=>{el.querySelector('.cue').textContent='Tu navegador no puede mostrar el 3D'};document.head.append(s)};
+const ready=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>pst.classList.add('off')));
+const go=()=>{if(started)return;started=1;clearTimeout(hov);RUN3D(el,'caja',{ready,label:'Caja del trofeo JMM en 3D. Arrastra o usa las flechas para girarla',turn:y=>{const w=tp.scrollWidth/4,k=y*w/6.2832;tp.style.transform=`translateX(${-w+((k%w)+w)%w}px)`}})};
 window.__go3d=go;
+if(RUN3D.free)go();else{
 const arm=ms=>{clearTimeout(hov);hov=setTimeout(go,ms)};
 el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')arm(220)});
 el.addEventListener('pointerleave',()=>clearTimeout(hov));
 addEventListener('wheel',()=>{if(!started&&el.matches(':hover'))arm(420)},{passive:true});
 el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')go()});
 el.addEventListener('click',go);el.addEventListener('keydown',go);
-(window.requestIdleCallback||setTimeout)(()=>['trofeo3d.js','c.json','win.json','b_back.webp','b_head.webp','b_side.webp','b_side2.webp','b_in.webp','b_26.webp'].forEach(u=>fetch(u).catch(()=>{})),{timeout:1200});
-
+(window.requestIdleCallback||setTimeout)(()=>['trofeo3d.js', 'c.json', 'win.json', 'b_back.webp', 'b_head.webp', 'b_side.webp', 'b_side2.webp', 'b_in.webp', 'b_26.webp'].forEach(u=>fetch(u).catch(()=>{})),{timeout:1200});
+}
 </script></body></html>

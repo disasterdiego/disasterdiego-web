@@ -3,7 +3,7 @@
 // del proyecto con la portada viajando.
 import { PROJECTS } from '../../data.js';
 import { carryTo } from '../../main.js';
-import { opt, loadImage, texture, esc } from '../../lib.js';
+import { opt, loadImage, texture, esc, isOwnVideo } from '../../lib.js';
 import { pad, posterOf } from './kit.js';
 
 const isVid = u => /\.mp4($|\?)/i.test(u || '');
@@ -18,9 +18,9 @@ export const ADS = PROJECTS.advertising.map((p, i) => {
     p, i, n: pad(i + 1), id: p.id, title: p.title, cat: p.cat || '', date: p.date || '', client: p.client || '',
     when: (+yy || 2026) * 12 + (MONTHS[mm] ?? 0),
     cover: opt(p.cover, 1400), mid: opt(p.cover, 760), href: `#/p/${p.id}`,
-    // Solo es «spot» el vídeo propio alojado en Cloudinary; el resto de vídeos son de relleno
-    video: isVid(p.hero?.url) && p.hero.url.includes('cloudinary') ? p.hero.url : null,
-    frames: [...new Set(urls.filter(u => !/\.gif$/i.test(u)).map(u => (isVid(u) ? (u.includes('cloudinary') ? posterOf(u, 700) : null) : opt(u, 700))).filter(Boolean))].slice(0, 12),
+    // Solo es «spot» el vídeo propio (Cloudinary o assets/media); el resto de vídeos son de relleno
+    video: isOwnVideo(p.hero?.url) ? p.hero.url : null,
+    frames: [...new Set(urls.filter(u => !/\.gif$/i.test(u)).map(u => (isVid(u) ? (isOwnVideo(u) ? posterOf(u, 700) : null) : opt(u, 700))).filter(Boolean))].slice(0, 12),
   };
 });
 export const N = ADS.length;

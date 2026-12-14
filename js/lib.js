@@ -55,6 +55,11 @@ export function opt(url, w = 1600) {
   return url;
 }
 
+// Vídeo propio: alojado en Cloudinary o en assets/media del repo (los de relleno no cuentan)
+export const isOwnVideo = u => /\.mp4($|\?)/i.test(u || '') && (u.includes('res.cloudinary.com') || u.includes('assets/media/'));
+// Fotograma de un vídeo: Cloudinary lo saca al vuelo; los del repo llevan su .jpg al lado
+export const posterOf = (u, w = 960, at = 2) => (u.includes('/video/upload/') ? u.replace('/video/upload/', `/video/upload/c_limit,w_${w},so_${at}/`).replace(/\.mp4$/i, '.jpg') : /\.mp4($|\?)/i.test(u) ? u.replace(/\.mp4/i, '.jpg') : opt(u, w));
+
 export function loadImage(src) {
   return new Promise((res, rej) => {
     const img = new Image();

@@ -3,7 +3,7 @@
 // solo se usan los textos y piezas que ya tiene el proyecto. Cada vista puede cambiar de
 // caso con ‹ › sin salir.
 import { PROJECTS } from '../../data.js';
-import { opt, esc } from '../../lib.js';
+import { opt, esc, isOwnVideo } from '../../lib.js';
 import { pad, posterOf } from './kit.js';
 
 const LIST = PROJECTS.advertising;
@@ -13,7 +13,7 @@ export function build(p) {
   const i = LIST.indexOf(p), medias = [], chapters = [{ title: p.title, at: 0 }], extra = [];
   const add = (m, r) => {
     const u = m?.url; if (!u || u.startsWith('EMBED') || /youtu/.test(u)) return;
-    const own = isVid(u) && u.includes('cloudinary');
+    const own = isOwnVideo(u);
     if (isVid(u) && !own) return;                      // vídeos de relleno: fuera
     if (medias.some(x => x.url === u)) return;
     medias.push({ url: u, kind: own ? 'video' : 'image', ratio: ratio(m.ratio || r), label: m.label || '',

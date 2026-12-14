@@ -253,3 +253,13 @@ body[data-route='home'] { --glass: rgb(243 242 238 / .11); --drop-bg: rgb(255 25
   .view--design .side__item { display: flex; width: 100%; max-width: 100%; white-space: nowrap; padding-top: 3px; padding-bottom: 3px; }
   .view--design .side__t { display: block; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+/* 14/12/2026 · Design: herramientas al pie del carrusel y etiqueta de cada proyecto en el índice */
+.ar__tools { margin: 6px 0 0; font-size: 9px; line-height: 1.4; text-transform: uppercase; letter-spacing: .02em; color: var(--mute); }
+.ar__tools:empty { display: none; }
+.side__g { display: none; }
+@media (min-width: 820px) {
+  .view--design .side { width: 236px; }
+  .view--design .side__g { display: block; flex: none; margin-left: auto; padding-left: 8px; font-size: 8.5px; color: var(--mute); }
+}
+@media (max-width: 819px) { .ar__tools { display: none; } }
