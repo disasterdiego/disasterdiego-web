@@ -60,6 +60,9 @@ export function openLightbox(o) {
   info.innerHTML = o.info ? `<p class="lb__tag">${esc(o.info.tag || '')}<span>${pad(N)} ${N === 1 ? tr('pieza', 'piece') : tr('piezas', 'pieces')}</span></p>
     <h2>${esc(o.info.title || o.title || '')}</h2><p class="lb__story">${esc(o.info.desc || '')}</p>
     <dl><dt>${tr('Herramientas', 'Tools')}</dt><dd>${o.info.tools?.length ? o.info.tools.map(esc).join(' · ') : `<em>${tr('[Por completar]', '[To be added]')}</em>`}</dd></dl>` : '';
+  // Al pasar al siguiente, los vídeos que había dejan de descargarse (si no, siguen bajando
+  // en segundo plano y, en servidores sin rangos, atascan la conexión al quinto vídeo)
+  track.querySelectorAll('video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); });
   track.innerHTML = order.map((idx, j) => {
     const src = o.items[idx];
     return `<figure class="lb__slide" data-j="${j}">${isVideo(src)
