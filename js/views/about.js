@@ -53,7 +53,7 @@ const workFor = b => {
 // Logos de un solo color que en gris quedaban casi blancos: van en silueta
 const SIL = new Set(); // (14/12/2026: ya todos vienen en silueta, ver ABOUT.logos)
 // Mismo peso óptico para todos: a igual área, los alargados salen más bajos y los cuadrados más altos
-const fitLogo = im => fitBrand(im, { area: 3450, min: 24, max: 60 }); // mismo peso visual (js/logofit.js)
+const fitLogo = im => fitBrand(im, { area: 1700, min: 16, max: 40 }); // mismo peso visual (js/logofit.js)
 
 const head = (i, extra = '') => `<header class="ap__head"><span class="ap__n">${pad(i + 1)}</span><h2>${L(SECTIONS[i], 'name')}</h2><span class="ap__d">◎ ${L(SECTIONS[i], 'dist')}</span>${extra}</header>`;
 
@@ -130,6 +130,7 @@ export function mountAbout(root) {
         ${head(4)}
         <a class="ap__mail" href="${mail?.href || '#'}" data-cursor-ui><span aria-label="${tr('¿Hablamos?', 'Shall we talk?')}">${lensText(tr('¿Hablamos?', 'Shall we talk?'))}</span><small>${esc((mail?.href || '').replace('mailto:', ''))} →</small></a>
         <p class="ap__nets">${nets}</p>
+        <p class="copy">${tr('© 2026 Disasterdiego. Todos los derechos reservados.', '© 2026 Disasterdiego. All rights reserved.')}</p>
       </section>
     </div>`;
 
@@ -150,7 +151,6 @@ export function mountAbout(root) {
   const io = new IntersectionObserver(es => es.forEach(e => {
     if (!e.isIntersecting) return;
     const i = +e.target.dataset.s;
-    if (!e.target.classList.contains('is-seen')) { e.target.classList.add('is-seen'); if (e.target.id === 'a-contacto') setTimeout(measure, 1200); }
     if (i === active) return;
     active = i;
     ringLinks.forEach((a, k) => a.classList.toggle('is-on', k === i));
@@ -158,6 +158,14 @@ export function mountAbout(root) {
     dist.animate?.([{ filter: 'blur(4px)', opacity: .2 }, { filter: 'none', opacity: 1 }], 420);
   }), { root, rootMargin: '-45% 0px -45% 0px' });
   secs.forEach(s => io.observe(s));
+  // Cada sección aparece en cuanto asoma un buen trozo (antes tenía que pasar por el centro de la
+  // pantalla, y en el móvil «¿Hablamos?», la última, nunca llegaba: se quedaba invisible)
+  const seenIO = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting || e.target.classList.contains('is-seen')) return;
+    e.target.classList.add('is-seen'); seenIO.unobserve(e.target);
+    if (e.target.id === 'a-contacto') setTimeout(measure, 1200);
+  }), { root, rootMargin: '0px 0px -18% 0px' });
+  secs.forEach(s => seenIO.observe(s));
 
   root.querySelectorAll('.ap__front img').forEach(fitLogo);
 
@@ -319,7 +327,7 @@ export function mountAbout(root) {
 
   return () => {
     stop();
-    io.disconnect();
+    io.disconnect(); seenIO.disconnect();
     offs.forEach(f => f());
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
   };

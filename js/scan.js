@@ -19,8 +19,10 @@ export function initScan() {
   const c = document.createElement('canvas');
   c.className = 'scan';
   c.setAttribute('aria-hidden', 'true');
-  c.width = 1400; c.height = 1000;
+  // 14/12/2026 (5.ª ronda): a media resolución (700×500, el navegador lo estira); mismo dibujo
+  c.width = 700; c.height = 500;
   const x = c.getContext('2d');
+  x.scale(.5, .5);
   // Bordes de la fotocopiadora
   const g = x.createRadialGradient(700, 500, 420, 700, 500, 960);
   g.addColorStop(0, 'rgba(0,0,0,0)');

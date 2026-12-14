@@ -1,7 +1,42 @@
-# 14/12/2026 · Caché de los interactivos pesados (Cloudflare Pages lee este archivo; no se publica).
-# Estas carpetas llevan la versión en el nombre: si cambia un archivo de dentro, se crea una carpeta
-# nueva (f2/, v3/…) y se cambia la ruta en giro.html / run3d.js / w3d.js. Así el navegador las guarda
-# un año sin volver a preguntar, y nunca enseña una versión vieja.
+# Cabeceras de Cloudflare Pages (este archivo no se publica).
+#
+# SEGURIDAD (14/12/2026)
+# - HSTS: HTTPS obligatorio un año, también en los subdominios.
+# - X-Frame-Options + frame-ancestors: nadie puede meter la web dentro de la suya.
+# - Permissions-Policy: cámara y micrófono solo para la propia web (los iFrames de Avengers y F1 los
+#   siguen pidiendo, con su allow="camera; microphone…"); la ubicación, para nadie.
+# - CSP (lista de lo que la web puede cargar). Va primero en modo «solo aviso» (Report-Only): no
+#   bloquea nada, solo avisa en la consola. Cuando no haya avisos, se cambia el nombre de la cabecera
+#   a Content-Security-Policy y pasa a bloquear.
+#   · La web (/): solo sus archivos, las fuentes de Google, YouTube (portadas, reproductor y su API),
+#     el logo de McDonald’s de Wikimedia, Unsplash (rellenos del Lab) y la analítica de Cloudflare.
+#   · Los interactivos (/embed/*) son páginas aparte con su propia lista: sus scripts van en el HTML y el
+#     3D de JMM compila su código en un hilo aparte (por eso llevan 'unsafe-inline' y 'unsafe-eval').
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=()
+
+/
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://i.ytimg.com https://upload.wikimedia.org https://images.unsplash.com; media-src 'self' blob: data:; connect-src 'self' https://cloudflareinsights.com; frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+
+/embed/*
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob: data: mediastream:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
+
+# Un solo dominio: la dirección interna de Cloudflare (*.pages.dev) no sale en buscadores. La web,
+# además, manda a quien entre por ahí a https://disasterdiego.com (js/dominio.js)
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex, nofollow
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex, nofollow
+
+# CACHÉ de los interactivos pesados. Estas carpetas llevan la versión en el nombre: si cambia un
+# archivo de dentro, se crea una carpeta nueva (f2/, v3/…) y se cambia la ruta en giro.html /
+# run3d.js / w3d.js. Así el navegador las guarda un año sin volver a preguntar, y nunca enseña una
+# versión vieja.
 /embed/monidero/f1/*
   Cache-Control: public, max-age=31536000, immutable
 

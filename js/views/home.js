@@ -71,7 +71,7 @@ export function mountHome(root) {
     [...f.children].forEach((c, i) => c.style.setProperty('--i', i));
     f.querySelectorAll('.peek__wall > div, .peek__logos > li').forEach((c, i) => c.style.setProperty('--i', 2 + i * .6));
     // Logos del adelanto de About: pequeños y con el mismo peso visual (los alargados, más bajos)
-    f.querySelectorAll('.peek__logos img').forEach(im => fitLogo(im, { area: 197, min: 6, max: 16 }));
+    f.querySelectorAll('.peek__logos img').forEach(im => fitLogo(im, { area: 140, min: 5, max: 13 }));
     return (cache[id] = f);
   };
   // Con el navegador libre, se preparan todos (y se decodifican sus fotos) antes del primer hover

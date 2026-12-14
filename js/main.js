@@ -20,11 +20,22 @@ import { tr, getLang, setLang, onLang } from './i18n.js';
 import { smoothScroll } from './smooth.js';
 import './lq.js';
 import { vicon, playIcon } from './vicons.js';
+import { initScan } from './scan.js';
+import { pulse } from './flow.js';
 
 const $ = id => document.getElementById(id);
+// Imágenes rotas: un solo detector para toda la web (14/12/2026). Antes iba un onerror="…" en cada
+// <img>, pero la política de seguridad (CSP) no deja ejecutar código escrito dentro del HTML
+addEventListener('error', e => {
+  const t = e.target, k = t?.dataset?.onerr;
+  if (!k) return;
+  if (k === 'remove') t.remove();
+  else if (k === 'parent-broken') t.parentNode?.classList.add('is-broken');
+  else if (k === 'm-broken') t.closest('.m')?.classList.add('is-broken');
+}, true);
 const view = $('view');
-// 14/12/2026 (4.ª ronda): sin la textura de papel escaneado (.grain y .scan, dos capas fijas por
-// encima de toda la web). Todo queda en el mismo gris liso de la home y hay menos que componer
+// Textura de papel escaneado (vuelve el 14/12/2026, 5.ª ronda), ahora a media resolución
+initScan();
 const COUNTS = { advertising: PROJECTS.advertising.length, design: DESIGN.length, content: CONTENT.length };
 
 // ---------- Contacto ----------
@@ -57,7 +68,7 @@ navPanel.innerHTML = WORLDS.map((w, i) => `
   <a class="nav__row" href="#/${w.id}" data-world="${w.id}" style="--i:${i}">
     <span class="nav__n">0${i + 1}</span><span class="nav__thumb"><img src="${THUMB[w.id].startsWith('http') ? opt(THUMB[w.id], 160) : THUMB[w.id]}" alt="" loading="lazy"></span>
     <span class="nav__big">${esc(w.label)}</span><span class="nav__n">${COUNTS[w.id] ? String(COUNTS[w.id]).padStart(2, '0') : ''}</span>
-  </a>`).join('');
+  </a>`).join('') + `<p class="copy">${tr('© 2026 Disasterdiego. Todos los derechos reservados.', '© 2026 Disasterdiego. All rights reserved.')}</p>`;
 const setMenu = open => {
   document.body.classList.toggle('menu-open', open);
   menuBtn.setAttribute('aria-expanded', open);
@@ -264,8 +275,16 @@ const wait = ms => new Promise(r => setTimeout(r, reduced ? 20 : ms));
 const hudT = $('hud-t'), hudL = $('hud-l');
 const lensFor = () => '';
 const hud = $('hud'), hudC = $('hud-c');
-// (--pv, que solo movía la opacidad del grano, ya no se escribe: cada cambio en :root recalculaba
-// los estilos de toda la página mientras hacías scroll)
+// El grano se aviva un poco con la velocidad del scroll. --pv va en el propio grano, no en :root
+// (en :root recalculaba los estilos de toda la página en cada fotograma)
+{
+  const grain = document.querySelector('.grain');
+  let pv = 0, lastPv = -1;
+  ticker.add(dt => {
+    pv = damp(pv, Math.min(1, Math.abs(pulse.v)), 6, dt);
+    if (Math.abs(pv - lastPv) > .01) { lastPv = pv; grain.style.setProperty('--pv', pv.toFixed(2)); }
+  });
+}
 const sunMadrid = now => {
   const rad = Math.PI / 180, lat = 40.4168, lon = -3.7038;
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now).split('-').map(Number);
@@ -295,7 +314,7 @@ const setNight = on => {
   nightOn = on;
   document.documentElement.classList.toggle('is-night', on);
   nightBtn.setAttribute('aria-pressed', on);
-  document.querySelector('meta[name=theme-color]').content = on ? '#111110' : '#d2d1ce';
+  document.querySelector('meta[name=theme-color]').content = on ? '#111110' : '#e0dfdc';
   try { localStorage.setItem('dd-night', on ? '1' : '0'); } catch {}
 };
 setNight(nightOn);
@@ -333,6 +352,7 @@ langBtn.addEventListener('click', toggleLang);
 onLang(() => {
   syncLang();
   clock();
+  const cp = navPanel.querySelector('.copy'); if (cp) cp.textContent = tr('© 2026 Disasterdiego. Todos los derechos reservados.', '© 2026 Disasterdiego. All rights reserved.');
   if (!currentKey && currentKey !== '') return;
   if (sheetOn) { const y2 = sheetView.scrollTop; sheetDestroy?.(); sheetView.innerHTML = ''; try { sheetDestroy = mountProject(sheetView, parse()); } catch (err) { console.error(err); } requestAnimationFrame(() => { sheetView.scrollTop = y2; }); return; }
   const route = parse(), y = view.scrollTop;

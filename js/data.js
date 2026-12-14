@@ -313,11 +313,11 @@ export const ABOUT = {
   logos: {
     "McDonald's": 'assets/logos/mono/mcdonalds.png',
     Monopoly: 'assets/logos/mono/monopoly.png',
-    Doritos: 'assets/logos/mono/doritos.png',
+    Doritos: 'assets/logos/mono/doritos.svg',
     PepsiCo: 'assets/logos/mono/pepsico.png',
     Pepsi: 'assets/logos/mono/pepsi.png',
     'Formula 1': 'assets/logos/mono/f1.png',
-    Cheetos: 'assets/logos/mono/cheetos.png',
+    Cheetos: 'assets/logos/mono/cheetos.svg',
     'Marvel Studios': 'assets/logos/mono/marvel.png',
     'Dragon Ball': 'assets/logos/mono/dragonball-super.png',
     Netflix: 'assets/logos/mono/netflix.png',

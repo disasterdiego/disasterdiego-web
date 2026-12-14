@@ -32,7 +32,7 @@ export function openContacts({ title, medias, current = 0, onPick }) {
       <button type="button" class="cs__x" data-cursor-ui aria-label="${tr('Cerrar', 'Close')}">× ${tr('Cerrar', 'Close')}</button></header>
     <div class="cs__grid" data-own-scroll>${medias.map((m, i) => { const t = thumbOf(m); return `
       <button type="button" class="cs__f${i === current ? ' is-current' : ''}" data-i="${i}" style="--i:${i}" data-cursor-ui>
-        <span class="cs__img">${t.src ? `<img src="${t.src}" alt="" loading="lazy" onerror="this.remove()">` : ''}<em>${t.kind}</em></span>
+        <span class="cs__img">${t.src ? `<img src="${t.src}" alt="" loading="lazy" data-onerr="remove">` : ''}<em>${t.kind}</em></span>
         <span class="cs__n">${pad(i + 1)}<i>${t.kind === 'Vídeo' ? '▶' : ''}</i></span>
         ${i === current ? '<svg class="cs__mark" viewBox="0 0 200 140" preserveAspectRatio="none" aria-hidden="true"><path d="M18 74C10 34 62 8 108 9c48 1 82 22 80 62-2 38-44 60-92 59-44-1-84-16-80-64 3-30 38-52 86-50"/></svg>' : ''}
       </button>`; }).join('')}</div>`;

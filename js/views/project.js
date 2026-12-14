@@ -57,7 +57,7 @@ function mediaHTML(m, ratio) {
     const cors = url.includes('res.cloudinary.com') || !/^https?:/.test(url) ? ' crossorigin="anonymous"' : '';
     inner = `<video data-src="${src}"${cors} muted loop playsinline preload="none"></video>${m.sound ? `<button class="m__sound" type="button" data-cursor-ui>${SOUND_OFF}<span>${tr('Sonido no', 'Sound off')}</span></button>` : ''}`;
   } else {
-    inner = `<img src="${m.bare ? url : opt(url, m.width ? 900 : 1800)}" alt="${esc(T(m.label || ''))}" loading="lazy" decoding="async" onerror="this.closest('.m').classList.add('is-broken')">`;
+    inner = `<img src="${m.bare ? url : opt(url, m.width ? 900 : 1800)}" alt="${esc(T(m.label || ''))}" loading="lazy" decoding="async" data-onerr="m-broken">`;
   }
   return `<figure class="${cls}" style="${style}" data-reveal>${badge}${inner}</figure>`;
 }
@@ -130,7 +130,7 @@ export function mountProject(root, route) {
           <h1 class="p__title display">${p.headerTitle || esc(p.title)}</h1>
           <p>${esc(L(p, 'desc1'))}</p>
           <p>${esc(L(p, 'desc2') || '')}</p>
-          <div class="p__logo">${p.logo ? `<img src="${p.logo}" alt="" loading="lazy" onerror="this.remove()">` : ''}</div>
+          <div class="p__logo">${p.logo ? `<img src="${p.logo}" alt="" loading="lazy" data-onerr="remove">` : ''}</div>
         </div>
       </header>
       ${mediaHTML(p.hero)}

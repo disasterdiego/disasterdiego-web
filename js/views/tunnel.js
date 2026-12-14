@@ -20,7 +20,7 @@ export function mountTunnel(host, { open, index }) {
   for (let k = 0; k < max; k++) DESIGN.forEach((d, i) => { if (d.slides[k]) items.push({ src: d.slides[k], i, k }); });
   const n = items.length;
   host.insertAdjacentHTML('beforeend', `<div class="tn" id="tn" data-gesture="z">
-    <div class="tn__cam"><div class="tn__space">${items.map((it, j) => `<button type="button" class="tn__i" data-j="${j}"><img src="${thumb(it.src, 520)}" data-k="${it.k}" alt="" draggable="false" onerror="this.parentNode.classList.add('is-broken')"></button>`).join('')}</div></div>
+    <div class="tn__cam"><div class="tn__space">${items.map((it, j) => `<button type="button" class="tn__i" data-j="${j}"><img src="${thumb(it.src, 520)}" data-k="${it.k}" alt="" draggable="false" data-onerr="parent-broken"></button>`).join('')}</div></div>
     <p class="tn__name" id="tn-name"></p>
     <div class="dguide dguide--tn" aria-hidden="true"><span class="dguide__g is-z"><i><b></b></i><small>${isNarrow() ? tr('Desliza para avanzar', 'Swipe to move in') : tr('Rueda o pellizca para avanzar', 'Scroll or pinch to move in')}</small></span><span class="dguide__g is-t"><i><b></b></i><small>${tr('Toca una foto', 'Tap a photo')}</small></span></div>
   </div>`);
