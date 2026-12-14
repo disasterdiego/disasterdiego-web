@@ -8,6 +8,7 @@ import { mountWall } from './wall.js';
 import { mountRowList } from './rowlist.js';
 import { isNarrow } from '../lib.js';
 import { tr } from '../i18n.js';
+import { vicon, playIcon } from '../vicons.js';
 
 const MODES = ['wall', 'row'];
 
@@ -25,8 +26,8 @@ export function mountAdvertising(root) {
   root.innerHTML = '<div class="adv-stage" id="adv-stage"></div><div class="adv-guide" id="adv-guide"></div>';
   const slot = setBarSlot(`
     <div class="switch" role="group" aria-label="${tr('Vista', 'View')}">
-      <button type="button" data-mode="wall" data-cursor-ui>Wall</button>
-      <button type="button" data-mode="row" data-cursor-ui>Row</button>
+      <button type="button" data-mode="wall" data-cursor-ui>${vicon('wall')}Wall</button>
+      <button type="button" data-mode="row" data-cursor-ui>${vicon('row')}Row</button>
     </div>`);
 
   let view = null;
@@ -50,6 +51,8 @@ export function mountAdvertising(root) {
       b.classList.toggle('is-active', b.dataset.mode === m);
       b.setAttribute('aria-pressed', b.dataset.mode === m);
     });
+    // El icono de la vista elegida se vuelve a montar (al entrar, cuando ya se ve la barra)
+    playIcon(buttons.find(b => b.dataset.mode === m), view ? 0 : 650);
     view?.destroy();
     stage.innerHTML = '';
     stage.classList.remove('is-in');

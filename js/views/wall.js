@@ -240,9 +240,11 @@ export function mountWall(root, { row = false, index } = {}) {
   };
 
   const offDrag = bindDrag(canvas, {
-    onStart: () => { fishT = row ? 0 : 1; dvx = dvy = 0; },
+    onStart: () => { dvx = dvy = 0; },
     onMove: (dx, dy) => {
       dragging = true;
+      // El zoom out empieza al arrastrar de verdad (un clic no lo dispara)
+      if (!row) fishT = 1;
       if (vert) { ty += dy * 1.4; dvy = dy * 1.4; if (dy) dir = Math.sign(dy); }
       else { tx += dx * 1.4; dvx = dx * 1.4; if (dx) dir = Math.sign(dx); }
       if (!row) { ty += dy * 1.4; dvy = dy * 1.4; }
@@ -274,7 +276,7 @@ export function mountWall(root, { row = false, index } = {}) {
       snapT = .22;
     } else {
       tx -= e.deltaX * 1.1; ty -= e.deltaY * 1.1;
-      fishT = .6; wheelT = performance.now();
+      fishT = 1; wheelT = performance.now();
     }
   };
   canvas.addEventListener('wheel', onWheel, { passive: false });
@@ -302,6 +304,11 @@ export function mountWall(root, { row = false, index } = {}) {
     vx = damp(vx, clamp((cx - px) / Math.max(dt, .001) / k, -1, 1), 7, dt);
     vy = damp(vy, clamp((cy - py) / Math.max(dt, .001) / k, -1, 1), 7, dt);
     vel = Math.hypot(vx, vy);
+    // Zoom out al desplazarse (como en las primeras versiones): mientras se arrastra o se mueve
+    // la rueda o el trackpad, el muro se aleja un poco hacia el centro y vuelve al soltar.
+    // Las esquinas y todo lo demás siguen igual: solo cambia la escala de lo que se pinta
+    fish = damp(fish, reduced ? 0 : fishT, fishT > fish ? 6 : 3.2, dt);
+    const z = 1 - (isNarrow() ? .06 : .09) * fish;
 
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
@@ -309,8 +316,8 @@ export function mountWall(root, { row = false, index } = {}) {
     drawn.length = 0;
     let nearest = null, nd = Infinity;
     for (const c of cells) {
-      const x = wrap(c.x + cx, wrapX), y = wrap(c.y + cy, wrapY);
-      const w0 = base * c.size, h0 = w0 * .5625;
+      const x = wrap(c.x + cx, wrapX) * z, y = wrap(c.y + cy, wrapY) * z;
+      const w0 = base * c.size * z, h0 = w0 * .5625;
       if (Math.abs(x) > W / 2 + w0 || Math.abs(y) > H / 2 + h0 * 1.5) continue;
       const dist = Math.hypot(x, y);
       if (dist < nd) { nd = dist; nearest = c; }
@@ -362,7 +369,7 @@ export function mountWall(root, { row = false, index } = {}) {
       gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
 
       if (T.cap && !isH) {
-        const off = d.h / 2 + 16;
+        const off = d.h / 2 + 16 * z;
         gl.bindTexture(gl.TEXTURE_2D, T.cap);
         gl.uniform2f(U.uCenter, d.x, d.y + off);
         gl.uniform2f(U.uSize, d.w, d.w * 96 / 1024);

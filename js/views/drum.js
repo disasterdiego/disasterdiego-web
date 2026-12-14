@@ -35,10 +35,11 @@ void main(){
 }`;
 const FS = `precision highp float;
 varying vec2 vUv; varying float vSide;
-uniform sampler2D uTex; uniform vec2 uSize; uniform float uRad, uDim, uReady, uHover;
+uniform sampler2D uTex; uniform vec2 uSize, uCrop; uniform float uRad, uDim, uReady, uHover;
 uniform vec3 uPaper;
 void main(){
-  vec2 uv = vec2(vUv.x, 1.-vUv.y);
+  // Reencuadre: la imagen se recorta un poco (igual en todas) para cerrar cada vuelta sin huecos
+  vec2 uv = (vec2(vUv.x, 1.-vUv.y)-.5)*uCrop+.5;
   vec3 c = texture2D(uTex, uv).rgb;
   c = mix(uPaper*.9, c, uReady);
   // Esquinas redondeadas con borde suave (en píxeles de la pieza)
@@ -79,9 +80,9 @@ export function mountDrum(host, { index, open }) {
   let alive = true;
   const blank = texture(gl, null);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([224, 222, 217, 255]));
-  // v3: el tambor se llena con huecos «Próximamente» hasta que llegue más material.
-  // Las piezas reales se reparten entre ellos; cuando haya más contenido, los huecos se van solos.
-  const TOTAL = Math.max(18, N + 4), PH_R = ['4/5', '9/16', '1/1', '16/9', '9/16', '4/5', '1/1', '9/16'];
+  // v3: con poco material, el tambor se rellenaba con huecos «Próximamente». 14/12/2026: con
+  // doce piezas o más ya no hay huecos; cada fila lleva solo contenido real
+  const TOTAL = N >= 12 ? N : Math.max(18, N + 4), PH_R = ['4/5', '9/16', '1/1', '16/9', '9/16', '4/5', '1/1', '9/16'];
   const realAt = new Map(CONTENT.map((_, k) => [Math.round(k * TOTAL / N), k]));
   const SLOTS = Array.from({ length: TOTAL }, (_, s) => (realAt.has(s) ? { i: realAt.get(s), ratio: CONTENT[realAt.get(s)].ratio } : { i: -1, ph: s, ratio: PH_R[s % PH_R.length] }));
   const night0 = document.documentElement.classList.contains('is-night');
@@ -118,17 +119,25 @@ export function mountDrum(host, { index, open }) {
   // Geometría del tambor: filas con el contenido en distinto orden; cada fila da la vuelta
   // completa con un número entero de repeticiones y el hueco justo
   const narrow = isNarrow();
-  // v3: cinco filas llenas (con los huecos), cada pieza dos veces por vuelta
-  const R = 3.4, GAP = .07, ROWS = 5, REP = 2, NS = SLOTS.length;
+  const FOV = (narrow ? 64 : 46) * Math.PI / 180, F0 = 1 / Math.tan(FOV / 2), CAM = narrow ? .4 : 1.3;
+  // 14/12/2026: cuatro filas (antes cinco) y algo más de zoom. El alto de fila ya no sale del
+  // número de piezas: las cuatro filas llenan el alto de la pantalla en la pared del fondo (un
+  // poco más, para que la de arriba y la de abajo asomen cortadas). Cada fila da la vuelta con
+  // las piezas justas (REP) y, para cerrarla sin huecos, todas se reencuadran lo mismo (CROP)
+  const R = 3.4, GAP = .07, ROWS = 4, NS = SLOTS.length, FILL = narrow ? .92 : 1.04;
   const sumR = SLOTS.reduce((a, c) => a + ratioOf(c.ratio), 0);
-  const H = (2 * Math.PI * R / REP - GAP * NS) / sumR;
+  const H = (2 * (R + CAM) / F0 * FILL - GAP * 1.6 * (ROWS - 1)) / ROWS;
+  const CIRC = 2 * Math.PI * R, REP = Math.max(1, Math.round(CIRC / (H * sumR + GAP * NS)));
+  const CROP = (CIRC / REP - GAP * NS) / (H * sumR);
   const rows = Array.from({ length: ROWS }, (_, r) => {
-    const shift = [3, 11, 6, 15, 8][r], rev = r % 2 === 1;
+    // Cada fila empieza en un punto distinto de la lista (repartidos por la proporción áurea)
+    // y van en sentidos alternos: la misma pieza no coincide con su copia de la fila de al lado
+    const shift = Math.round(3 + r * NS * .382) % NS, rev = r % 2 === 1;
     const seq = Array.from({ length: NS }, (_, k) => mod(rev ? shift - k : shift + k, NS));
     const items = [];
     let a = 0;
     for (let rep = 0; rep < REP; rep++) for (const sidx of seq) {
-      const w = H * ratioOf(SLOTS[sidx].ratio), da = w / R;
+      const w = H * ratioOf(SLOTS[sidx].ratio) * CROP, da = w / R;
       items.push({ i: SLOTS[sidx].i, s: sidx, a0: a, a1: a + da, hov: 0, pop: 0, w });
       a += da + GAP / R;
     }
@@ -137,14 +146,14 @@ export function mountDrum(host, { index, open }) {
 
   let W = 1, Hh = 1;
   const proj = new Float32Array(16);
-  let fov = 0, f = 1, aspect = 1, cam = 0;
+  let f = F0, aspect = 1;
+  const cam = CAM;
   const size = () => {
     W = el.clientWidth; Hh = el.clientHeight;
     const r = Math.min(devicePixelRatio || 1, 1.75);
     canvas.width = Math.round(W * r); canvas.height = Math.round(Hh * r);
     canvas.style.width = `${W}px`; canvas.style.height = `${Hh}px`;
     aspect = W / Hh;
-    fov = (narrow ? 64 : 46) * Math.PI / 180; f = 1 / Math.tan(fov / 2); cam = narrow ? .4 : 1.3;
     const near = .1, far = 30;
     proj.fill(0); proj[0] = f / aspect; proj[5] = f; proj[10] = (far + near) / (near - far); proj[11] = -1; proj[14] = 2 * far * near / (near - far);
   };
@@ -153,6 +162,11 @@ export function mountDrum(host, { index, open }) {
 
   const STEP = 520;
   const flow = createFlow(el, { axis: 'x', stiffness: 5, step: STEP, onTap: () => { if (hov && hov.it.i >= 0) { opened = hov.it; open(hov.it.i, place(hov)); } } });
+  // Zoom out al desplazarse: mientras se arrastra o se mueve la rueda o el trackpad, el tambor
+  // se aleja un poco (se abre el campo de visión) y vuelve al soltar. El resto, igual
+  let wheelAt = 0, fish = 0;
+  const onWheelZ = () => { wheelAt = performance.now(); };
+  el.addEventListener('wheel', onWheelZ, { passive: true });
   // Rayo del ratón contra la pared del tambor: ¿qué pieza hay debajo?
   let mx = -1, my = -1, hov = null, focusI = -1, opened = null;
   const onMove = e => { if (e.pointerType === 'mouse' || e.pointerType === 'pen') { const b = el.getBoundingClientRect(); mx = e.clientX - b.left; my = e.clientY - b.top; } };
@@ -209,6 +223,10 @@ export function mountDrum(host, { index, open }) {
   const stop = ticker.add((dt, t) => {
     dt = Math.min(dt, .05);
     const vel = flow.update(dt), turn = flow.pos / STEP * .5;
+    const busy = !reduced && (flow.dragging || performance.now() - wheelAt < 220);
+    fish = damp(fish, busy ? 1 : 0, busy ? 6 : 3.2, dt);
+    f = F0 * (1 - (narrow ? .06 : .09) * fish);
+    proj[0] = f / aspect; proj[5] = f;
     // Con el ratón encima, todas las filas aflojan (ninguna se para); con el índice o
     // arrastrando, quietas para poder elegir
     autoK = damp(autoK, reduced || focusI >= 0 || flow.dragging ? 0 : mx >= 0 ? .3 : 1, 3, dt);
@@ -235,6 +253,7 @@ export function mountDrum(host, { index, open }) {
     gl.useProgram(P.p);
     gl.uniformMatrix4fv(U.uProj, false, proj);
     gl.uniform1f(U.uR, R); gl.uniform1f(U.uCam, cam); gl.uniform1f(U.uH, H);
+    gl.uniform2f(U.uCrop, Math.min(1, CROP), Math.min(1, 1 / CROP));
     kNow = edgeAmt(vel, 0, .95);
     gl.uniform1f(U.uK, kNow);
     const nt = document.documentElement.classList.contains('is-night');
@@ -292,7 +311,7 @@ export function mountDrum(host, { index, open }) {
     pick: i => { bring(i); },
     off() {
       alive = false; stop(); flow.destroy(); setCursorLabel('');
-      el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerleave', onLeave);
+      el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerleave', onLeave); el.removeEventListener('wheel', onWheelZ);
       removeEventListener('resize', size);
       T.forEach(t => { if (t.video) { t.video.pause(); t.video.removeAttribute('src'); t.video.load(); } });
       gl.getExtension('WEBGL_lose_context')?.loseContext();

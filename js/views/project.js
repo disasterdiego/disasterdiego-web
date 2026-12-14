@@ -11,6 +11,7 @@ import { createBend } from '../bend.js';
 import { fxHide } from '../fx.js';
 import { tr, T, L } from '../i18n.js';
 import { premios } from '../premios.js';
+import { vicon, playIcon } from '../vicons.js';
 
 const isCloudGif = u => u.includes('res.cloudinary.com') && u.includes('/image/upload/') && /\.gif$/i.test(u);
 const ytId = u => u.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/)?.[1];
@@ -315,8 +316,8 @@ export function mountProject(root, route) {
   // Progreso y salto al siguiente proyecto
   const slot = setBarSlot(`<a class="bar__back" href="${backHref(p.world)}" data-cursor-ui>× ${tr('Cerrar', 'Close')}</a>
     <div class="switch switch--p" role="group" aria-label="${tr('Vista del proyecto', 'Project view')}">
-      <button type="button" data-layout="carrete" data-cursor-ui>${tr('Carrete', 'Reel')}</button>
-      <button type="button" data-layout="pagina" data-cursor-ui>${tr('Página', 'Page')}</button>
+      <button type="button" data-layout="carrete" data-cursor-ui>${vicon('carrete')}${tr('Carrete', 'Reel')}</button>
+      <button type="button" data-layout="pagina" data-cursor-ui>${vicon('pagina')}${tr('Página', 'Page')}</button>
     </div>`);
   const track = root.querySelector('#ptrack'), art = root.querySelector('.p');
   const reelN = root.querySelector('#reel-n'), reelB = root.querySelector('#reel-b'), reelT = root.querySelector('#reel-t');
@@ -339,6 +340,7 @@ export function mountProject(root, route) {
   });
   const blocks = [...art.children];
   var measure = () => { reelMax = Math.max(0, track.scrollWidth - root.clientWidth); flow?.setBounds(0, reelMax); bend?.measure(); };
+  let shownL = false;
   const setLayout = (l, keep) => {
     // Al cambiar de vista se conserva la pieza que tenías delante
     let anchor = null;
@@ -347,6 +349,8 @@ export function mountProject(root, route) {
     try { sessionStorage.setItem('p-layout3', l); } catch {}
     root.dataset.layout = l;
     slot.querySelectorAll('[data-layout]').forEach(b => { b.classList.toggle('is-active', b.dataset.layout === l); b.setAttribute('aria-pressed', b.dataset.layout === l); });
+    playIcon(slot.querySelector(`[data-layout="${l}"]`), shownL ? 0 : 650);
+    shownL = true;
     track.style.transform = ''; art.style.transform = '';
     blocks.forEach(b => { b.style.transform = ''; });
     // El motor horizontal solo existe en Carrete: en Página manda el scroll nativo

@@ -11,6 +11,7 @@ import { createIndex } from '../index-list.js';
 import { openLightbox, closeLightbox } from '../lightbox.js';
 import { mountTunnel } from './tunnel.js';
 import { tr, L } from '../i18n.js';
+import { vicon, playIcon } from '../vicons.js';
 import { ticker, damp, clamp, mod, wrap, opt, bindDrag, isNarrow, finePointer } from '../lib.js';
 import { edgeAmt, edgeFwd, quadCSS, persp } from '../warp.js';
 
@@ -39,8 +40,8 @@ export function mountDesign(root) {
   root.innerHTML = '<div class="dstage" id="dstage"></div>';
   const slot = setBarSlot(`
     <div class="switch" role="group" aria-label="${tr('Vista', 'View')}">
-      <button type="button" data-mode="tunel" data-cursor-ui>${tr('Túnel', 'Tunnel')}</button>
-      <button type="button" data-mode="arco" data-cursor-ui>${tr('Arco', 'Arc')}</button>
+      <button type="button" data-mode="tunel" data-cursor-ui>${vicon('tunel')}${tr('Túnel', 'Tunnel')}</button>
+      <button type="button" data-mode="arco" data-cursor-ui>${vicon('arco')}${tr('Arco', 'Arc')}</button>
     </div>`);
   const stage = root.querySelector('#dstage');
   const buttons = [...slot.querySelectorAll('[data-mode]')];
@@ -55,10 +56,13 @@ export function mountDesign(root) {
     onEnter: i => api?.go(i),
     onPick: i => api?.go(i),
   });
+  let shown = false;
   const show = m => {
     mode = m;
     try { sessionStorage.setItem('dd-design3', m); } catch {}
     buttons.forEach(b => { b.classList.toggle('is-active', b.dataset.mode === m); b.setAttribute('aria-pressed', b.dataset.mode === m); });
+    playIcon(buttons.find(b => b.dataset.mode === m), shown ? 0 : 650);
+    shown = true;
     off?.();
     closeLightbox();
     stage.innerHTML = '';

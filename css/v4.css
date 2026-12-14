@@ -263,3 +263,18 @@ body[data-route='home'] { --glass: rgb(243 242 238 / .11); --drop-bg: rgb(255 25
   .view--design .side__g { display: block; flex: none; margin-left: auto; padding-left: 8px; font-size: 8.5px; color: var(--mute); }
 }
 @media (max-width: 819px) { .ar__tools { display: none; } }
+
+/* ============ 14/12/2026 · ICONOS DE VISTA ============ */
+/* Cada botón de vista lleva el plano de su layout (js/vicons.js). Al pasar el ratón, y al
+   elegirla, sus bloques se vuelven a colocar uno a uno en el orden en que se recorre la vista */
+.switch button, .layer__lay button { display: inline-flex; align-items: center; gap: 6px; }
+.vi { position: relative; display: block; width: 12px; height: 8.6px; flex: none; }
+.vi b { position: absolute; border-radius: .5px; background: currentColor; transform-origin: var(--to); }
+.vi.is-play b { animation: viIn .4s var(--expo) both; animation-delay: calc(var(--o) * 60ms); }
+@media (hover: hover) and (pointer: fine) {
+  .switch button, .layer__lay button { transition: color .25s; }
+  .switch button:hover, .layer__lay button:not(.is-active):hover { color: var(--ink); }
+  .switch button:hover .vi b, .layer__lay button:hover .vi b { animation: viIn .4s var(--expo) both; animation-delay: calc(var(--o) * 60ms); }
+}
+@keyframes viIn { from { opacity: 0; transform: scale(var(--fx), var(--fy)); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .vi b { animation: none !important; } }

@@ -21,6 +21,7 @@ import { pulse } from './flow.js';
 import { tr, getLang, setLang, onLang } from './i18n.js';
 import { smoothScroll } from './smooth.js';
 import './lq.js';
+import { vicon, playIcon } from './vicons.js';
 
 const $ = id => document.getElementById(id);
 const view = $('view');
@@ -420,7 +421,7 @@ const sheet = document.createElement('div');
 sheet.className = 'layer'; sheet.id = 'layer';
 sheet.innerHTML = `<div class="layer__scrim"></div>
   <div class="layer__win">
-    <div class="layer__top"><button type="button" class="layer__pick" data-cursor-ui aria-expanded="false"><span class="layer__n"></span><b class="layer__t"></b><i class="layer__caret" aria-hidden="true"></i></button><div class="layer__list" role="menu"></div><span class="layer__lay"><button type="button" data-l="carrete" data-cursor-ui>Carrete</button><button type="button" data-l="pagina" data-cursor-ui>Página</button></span><span class="layer__k">ESC</span><button type="button" class="layer__x" data-cursor-ui aria-label="Cerrar"><i></i><i></i></button></div>
+    <div class="layer__top"><button type="button" class="layer__pick" data-cursor-ui aria-expanded="false"><span class="layer__n"></span><b class="layer__t"></b><i class="layer__caret" aria-hidden="true"></i></button><div class="layer__list" role="menu"></div><span class="layer__lay"><button type="button" data-l="carrete" data-cursor-ui>${vicon('carrete')}Carrete</button><button type="button" data-l="pagina" data-cursor-ui>${vicon('pagina')}Página</button></span><span class="layer__k">ESC</span><button type="button" class="layer__x" data-cursor-ui aria-label="Cerrar"><i></i><i></i></button></div>
     <main class="view view--project layer__view" tabindex="-1"></main>
   </div>`;
 view.after(sheet);
@@ -529,7 +530,7 @@ async function closeSheet(instant, how) {
 }
 let closeHow = '';
 // Carrete / Página dentro de la ventana: reenvía al conmutador del proyecto (que queda oculto)
-const syncLay = () => { const on = document.querySelector('#bar-slot .switch--p .is-active')?.dataset.layout; sheet.querySelectorAll('.layer__lay button').forEach(b => b.classList.toggle('is-active', b.dataset.l === on)); };
+const syncLay = () => { const on = document.querySelector('#bar-slot .switch--p .is-active')?.dataset.layout; sheet.querySelectorAll('.layer__lay button').forEach(b => { const was = b.classList.contains('is-active'); b.classList.toggle('is-active', b.dataset.l === on); if (!was && b.dataset.l === on) playIcon(b, 250); }); };
 sheet.querySelector('.layer__lay').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelector(`#bar-slot [data-layout="${b.dataset.l}"]`)?.click(); setTimeout(syncLay, 30); });
 new MutationObserver(syncLay).observe($('bar-slot'), { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
 // Ronda 4: la pastilla «01/07 · Proyecto» abre la lista para saltar a otro sin salir
