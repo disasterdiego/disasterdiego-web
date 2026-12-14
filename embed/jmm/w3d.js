@@ -39,7 +39,7 @@ function dress(c) {
 }
 
 async function bundle() {
-  const src = await (await fetch('trofeo3d.js')).text();
+  const src = await (await fetch('v2/trofeo3d.js')).text();
   const swaps = [['new ds().loadAsync(', 'new self.__TL().loadAsync('], ['a=new ds,o=async', 'a=new self.__TL,o=async'], ['return Wm(dM);})()', 'return Object.assign(Wm(dM),{T:Gd});})()']];
   let s = src;
   for (const [a, b] of swaps) { if (s.split(a).length !== 2) throw new Error('trofeo3d.js ha cambiado: ' + a); s = s.replace(a, b); }
@@ -53,7 +53,7 @@ self.onmessage = async ({ data: d }) => {
       box.clientWidth = d.w; box.clientHeight = d.h;
       dress(canvas);
       await bundle();
-      const o = { base: '', dpr: d.dpr };
+      const o = { base: 'v2/', dpr: d.dpr };
       if (d.kind === 'caja') o.turn = y => postMessage({ turn: y });
       await (d.kind === 'caja' ? JMM3D.caja(box, o) : JMM3D.mount(box, o));
       requestAnimationFrame(() => requestAnimationFrame(() => postMessage({ ready: 1 })));

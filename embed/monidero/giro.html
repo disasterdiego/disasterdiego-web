@@ -2,11 +2,17 @@
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Monidero · giro</title>
 <!-- Bloque interactivo del caso Monidero (maqueta aprobada 13/12/2026).
-     Va como iframe 16/9 dentro de la ficha. Necesita a su lado: frames/000.jpg … frames/100.jpg y speedee_cd_bd.ttf -->
+     Va como iframe 16/9 dentro de la ficha. Necesita a su lado: f1/000.webp … f1/100.webp y speedee_cd_bd.ttf
+     14/12/2026 · Carga al instante: el primer fotograma va como <img> de fondo (se ve antes que el script)
+     y el resto llega por pasadas (1 de cada 10, luego 1 de cada 5, luego todos, estos a baja prioridad).
+     Mientras tanto se pinta el fotograma ya cargado más cercano, así que se puede arrastrar enseguida.
+     f1/ = fotogramas WebP calidad 78 (antes JPG, 6,6 MB → 3,0 MB). Si cambian, nueva carpeta (f2/):
+     el navegador los guarda un año sin volver a preguntar (_headers). -->
 <style>
 @font-face{font-family:Speedee;src:url(speedee_cd_bd.ttf) format('truetype');font-display:swap}
 html,body{margin:0;height:100%;background:#1c1226;overflow:hidden}
 .gi{position:relative;width:100%;height:100%;touch-action:pan-y}
+.gi .first{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .gi canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;outline:none}
 .gi canvas:active{cursor:grabbing}
 .gi canvas:focus-visible{box-shadow:inset 0 0 0 3px #eebc5e}
@@ -29,25 +35,35 @@ html,body{margin:0;height:100%;background:#1c1226;overflow:hidden}
 @media(prefers-reduced-motion:reduce){.cue .hd{animation:none;offset-distance:50%}}
 </style></head>
 <body>
-<div class="gi" id="gi"><canvas tabindex="0" aria-label="Monidero en giro. Arrastra o usa las flechas para girarlo."></canvas><div class="grid"></div>
+<div class="gi" id="gi"><img class="first" src="f1/000.webp" alt="" aria-hidden="true" fetchpriority="high" decoding="async"><canvas tabindex="0" aria-label="Monidero en giro. Arrastra o usa las flechas para girarlo."></canvas><div class="grid"></div>
 <div class="hd2"><b>MONIDERO</b><span>Frente · lateral · espalda</span></div><div class="deg" id="gideg">000°</div><div class="rule" id="girule"></div>
 <div class="cue"><svg viewBox="0 0 300 40" aria-hidden="true"><path d="M20 8Q150 44 280 8"/><circle cx="20" cy="8" r="3.4"/><circle cx="280" cy="8" r="3.4"/><circle class="hd" r="4.2"/></svg>Arrastra para girarlo</div></div>
 <script>
 (()=>{const $=i=>document.getElementById(i),fig=$('gi'),cv=fig.querySelector('canvas'),cx=cv.getContext('2d'),N=101,DEG=164,deg=$('gideg'),rule=$('girule');
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const im=[];for(let i=0;i<N;i++){const m=new Image();m.onload=()=>{if(i===0)draw()};m.src='frames/'+String(i).padStart(3,'0')+'.jpg';im.push(m)}
+// Carga por pasadas: ok[i] marca los fotogramas ya decodificados (pintarlos no frena nada)
+const im=new Array(N),ok=new Uint8Array(N);let loaded=0;window.__drawn=0;window.__loaded=0;
+const order=[];for(const st of[10,5,1])for(let i=0;i<N;i+=st)if(!order.includes(i))order.push(i);
+const load=(i,low)=>new Promise(res=>{const m=new Image();m.decoding='async';if(low)m.fetchPriority='low';
+ const done=()=>{ok[i]=1;window.__loaded=++loaded;if(Math.abs(i-pos)<=6||loaded===N)draw();if(loaded===N)allIn();res()};
+ m.onload=()=>(m.decode?m.decode().catch(()=>{}):Promise.resolve()).then(done);m.onerror=res;
+ m.src='f1/'+String(i).padStart(3,'0')+'.webp';im[i]=m});
+// la 1.ª pasada (11 fotogramas) ya permite arrastrar; las siguientes van a baja prioridad, de seis en seis
+(async()=>{await Promise.all(order.slice(0,11).map(i=>load(i,false)));let q=order.slice(11);while(q.length)await Promise.all(q.splice(0,6).map(i=>load(i,true)))})();
 for(let d=0;d<=DEG;d+=10){const t=document.createElement('i');if(d%30===0)t.className='mj';t.style.left=(d/DEG*100)+'%';rule.appendChild(t);if(d%60===0){const e=document.createElement('em');e.textContent=d+'°';e.style.left=(d/DEG*100)+'%';rule.appendChild(e)}}
 const u=document.createElement('u');rule.appendChild(u);
-let pos=0,dir=1,auto=!still,drag=null,last=0,vis=true;
+let pos=0,dir=1,auto=false,want=!still,drag=null,last=0,vis=true;
+function allIn(){if(want&&!drag)auto=true}
 function size(){const r=cv.getBoundingClientRect(),dp=Math.min(devicePixelRatio||1,2);cv.width=Math.round(r.width*dp);cv.height=Math.round(r.height*dp);draw()}
-function draw(){const k=Math.max(0,Math.min(N-1,Math.round(pos))),m=im[k];if(!m||!m.complete||!m.naturalWidth)return;
+function near(k){for(let d=0;d<N;d++){if(k-d>=0&&ok[k-d])return k-d;if(k+d<N&&ok[k+d])return k+d}return -1}
+function draw(){const k=Math.max(0,Math.min(N-1,Math.round(pos))),j=near(k);if(j<0)return;const m=im[j];window.__drawn++;
  const W=cv.width,H=cv.height,s=Math.max(W/m.naturalWidth,H/m.naturalHeight),w=m.naturalWidth*s,h=m.naturalHeight*s;cx.drawImage(m,(W-w)/2,(H-h)/2,w,h);
  const d=Math.round(k/(N-1)*DEG);deg.textContent=String(d).padStart(3,'0')+'°';u.style.left=(d/DEG*100)+'%'}
 function tick(t){const dt=Math.min(t-last,60);last=t;if(auto&&vis&&!drag){pos+=dir*dt*N/7000;if(pos>=N-1){pos=N-1;dir=-1}if(pos<=0){pos=0;dir=1}draw()}requestAnimationFrame(tick)}
 document.addEventListener('visibilitychange',()=>{vis=!document.hidden});
-cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,p:pos};auto=false;fig.classList.add('used');cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,p:pos};auto=want=false;fig.classList.add('used');cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',e=>{if(!drag)return;const r=cv.getBoundingClientRect();pos=Math.max(0,Math.min(N-1,drag.p+(e.clientX-drag.x)/r.width*N*1.2));draw()});
 const end=()=>{drag=null};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
-cv.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();auto=false;fig.classList.add('used');pos=Math.max(0,Math.min(N-1,pos+(e.key==='ArrowRight'?3:-3)));draw()}});
+cv.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();auto=want=false;fig.classList.add('used');pos=Math.max(0,Math.min(N-1,pos+(e.key==='ArrowRight'?3:-3)));draw()}});
 addEventListener('resize',size);size();requestAnimationFrame(t=>{last=t;tick(t)})})();
 </script></body></html>

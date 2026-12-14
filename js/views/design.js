@@ -52,7 +52,8 @@ export function mountDesign(root) {
   const col = document.createElement('div');
   col.className = 'dcol';
   root.append(col);
-  const index = createIndex(root, DESIGN.map(d => ({ title: L(d, 'title'), tag: L(d, 'tag') })), {
+  // 14/12/2026: menú simplificado, solo el nombre (fuera la categoría a la derecha)
+  const index = createIndex(root, DESIGN.map(d => ({ title: L(d, 'title') })), {
     onEnter: i => api?.go(i),
     onPick: i => api?.go(i),
   });

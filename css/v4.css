@@ -278,3 +278,33 @@ body[data-route='home'] { --glass: rgb(243 242 238 / .11); --drop-bg: rgb(255 25
 }
 @keyframes viIn { from { opacity: 0; transform: scale(var(--fx), var(--fy)); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .vi b { animation: none !important; } }
+
+/* ============ 14/12/2026 · 3.ª RONDA ============ */
+/* About · Enfoque: el titular es solo la primera frase de la bio; el resto, en texto pequeño.
+   El retrato con la lente ocupa todo el alto de la pantalla y la sección cabe sin hacer scroll */
+.ap__htxt { display: flex; flex-direction: column; gap: clamp(14px, 2.4vh, 26px); min-width: 0; }
+.ap__hero .ap__bio { font-size: calc(clamp(28px, 3.2vw, 58px) * var(--ds) * 1.3); line-height: 1.04; text-wrap: balance; }
+.ap__rest { margin: 0; max-width: 60ch; font-size: 12.5px; line-height: 1.6; text-wrap: pretty; }
+.ap__hero .ap__row { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+@media (min-width: 820px) {
+  .ap__hero { min-height: 100svh; height: 100svh; box-sizing: border-box; padding-block: calc(var(--gut) + 74px) calc(var(--gut) + 84px); }
+  .ap__hero .ap__heroin { flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(0, 1fr) auto; gap: clamp(28px, 4vw, 72px); }
+  .ap__hero .ap__eye { width: min(calc(100svh - 250px), 40vw); }
+}
+@media (max-width: 819px) {
+  .ap__hero .ap__eye { width: min(100%, 62svh); justify-self: center; order: -1; }
+}
+/* Las secciones entran sin desenfoque (el filtro sobre bloques enteros trababa el scroll) */
+.ap__s > :not(.ap__head) { filter: none; transition: opacity .9s, transform 1.1s var(--expo); }
+/* Recorrido: lo que no está en el centro se aleja y se apaga, sin filtro de desenfoque */
+.ap__stop { filter: none; opacity: calc(1 - var(--d) * .4); transform: scale(calc(1 - var(--d) * .12)); }
+/* About · Marcas: todos los logos con el mismo peso (alto calculado en js/views/about.js) */
+.ap__front img { width: auto; max-width: 62%; max-height: none; object-fit: contain; }
+.ap__front img.is-sil { filter: brightness(0); opacity: .88; }
+.is-night .ap__front img.is-sil { filter: brightness(0) invert(1); }
+/* Home · adelanto de Design: cintas en bucle sin huecos (js/views/home.js) */
+.peek__reel.is-loop > div > div { gap: 4px; padding-right: 4px; animation: beltN var(--t, 20s) linear infinite; }
+.peek__reel.is-loop span { flex: none; }
+.peek__reel.is-loop.is-rev > div > div { animation-direction: reverse; }
+@keyframes beltN { to { transform: translateX(calc(-100% / var(--n, 2))); } }
+@media (prefers-reduced-motion: reduce) { .peek__reel.is-loop > div > div { animation: none; } }

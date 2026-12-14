@@ -5,7 +5,7 @@
 // pieza señalada). La rueda o el arrastre giran todo el tambor y, con la velocidad, lo que
 // llega a los bordes se estira hacia las esquinas. Al pasar por encima, la pieza crece con
 // suavidad y se reproduce; clic, en grande.
-import { CONTENT } from '../data.js';
+import { CONTENT as ALL } from '../data.js';
 import { setCursorLabel } from '../main.js';
 import { getGL, program, texture, loadImage, ticker, damp, clamp, mod, wrap, opt, isNarrow, reduced, finePointer, EDGE, queueUpload } from '../lib.js';
 import { edgeAmt, unwarpN } from '../warp.js';
@@ -51,7 +51,9 @@ void main(){
   gl_FragColor = vec4(c*a, a);
 }`;
 
-export function mountDrum(host, { index, open }) {
+export function mountDrum(host, { index, open, items }) {
+  // 14/12/2026: las piezas llegan ya en su orden (grupos intercalados, js/views/content.js)
+  const CONTENT = items || ALL;
   const N = CONTENT.length;
   host.innerHTML = `<div class="drum2" id="drum2" data-gesture="x"><canvas id="drum-gl" aria-hidden="true"></canvas><i class="drum2__ghost" id="drum-ghost"></i>
     <div class="dguide" aria-hidden="true"><span class="dguide__g is-x"><i><b></b></i><small>${isNarrow() ? tr('Desliza para girar', 'Swipe to spin') : tr('Rueda o arrastra', 'Scroll or drag')}</small></span><span class="dguide__g is-t"><i><b></b></i><small>${finePointer ? tr('Pasa por encima', 'Hover to play') : tr('Toca una pieza', 'Tap a piece')}</small></span></div></div>`;
@@ -168,7 +170,7 @@ export function mountDrum(host, { index, open }) {
   const onWheelZ = () => { wheelAt = performance.now(); };
   el.addEventListener('wheel', onWheelZ, { passive: true });
   // Rayo del ratón contra la pared del tambor: ¿qué pieza hay debajo?
-  let mx = -1, my = -1, hov = null, focusI = -1, opened = null;
+  let mx = -1, my = -1, hov = null, focusI = -1, opened = null, focusSet = null;
   const onMove = e => { if (e.pointerType === 'mouse' || e.pointerType === 'pen') { const b = el.getBoundingClientRect(); mx = e.clientX - b.left; my = e.clientY - b.top; } };
   const onLeave = () => { mx = -1; };
   el.addEventListener('pointermove', onMove, { passive: true });
@@ -209,13 +211,15 @@ export function mountDrum(host, { index, open }) {
     return ghost;
   };
 
-  // Índice: pasar por un nombre lleva esa pieza al frente de la fila central y apaga el resto
-  const bring = i => {
-    focusI = i;
-    if (i < 0) return;
+  // Índice: pasar por un nombre lleva esa pieza al frente de la fila central y apaga el resto.
+  // Con un grupo (lista de piezas), se señalan todas las suyas y la más cercana viene al frente
+  const bring = v => {
+    focusSet = Array.isArray(v) ? new Set(v) : null;
+    focusI = focusSet ? -1 : v;
+    if (!focusSet && v < 0) return;
     const row = rows[Math.floor((ROWS - 1) / 2)], turn = flow.target / STEP * .5;
     let best = null, bd = 1e9;
-    for (const it of row.items) if (it.i === i) { const d = wrapA((it.a0 + it.a1) / 2 - rowAng(row, turn)); if (Math.abs(d) < Math.abs(bd)) { bd = d; best = it; } }
+    for (const it of row.items) if (focusSet ? focusSet.has(it.i) : it.i === v) { const d = wrapA((it.a0 + it.a1) / 2 - rowAng(row, turn)); if (Math.abs(d) < Math.abs(bd)) { bd = d; best = it; } }
     if (best) flow.to(flow.target + bd / row.k / .5 * STEP);
   };
 
@@ -229,7 +233,7 @@ export function mountDrum(host, { index, open }) {
     proj[0] = f / aspect; proj[5] = f;
     // Con el ratón encima, todas las filas aflojan (ninguna se para); con el índice o
     // arrastrando, quietas para poder elegir
-    autoK = damp(autoK, reduced || focusI >= 0 || flow.dragging ? 0 : mx >= 0 ? .3 : 1, 3, dt);
+    autoK = damp(autoK, reduced || focusI >= 0 || focusSet || flow.dragging ? 0 : mx >= 0 ? .3 : 1, 3, dt);
     for (const row of rows) row.off += row.speed * dt * autoK;
     const h = mx >= 0 && !flow.dragging ? pickAt(mx, my, turn) : null;
     const hi = h ? h.it : null;
@@ -268,6 +272,10 @@ export function mountDrum(host, { index, open }) {
       const base = rowAng(row, turn);
       for (const it of row.items) {
         it.hov = damp(it.hov, it === hi ? 1 : 0, 7, dt);
+        // Grupo del índice: sus piezas se quedan nítidas (también hacia los lados) y el resto se apaga
+        const inSet = focusSet ? focusSet.has(it.i) : false;
+        it.sel = damp(it.sel || 0, inSet ? 1 : 0, 8, dt);
+        it.wsh = damp(it.wsh || 0, focusSet ? (inSet ? 0 : .6) : focusI >= 0 && it.i !== focusI ? .55 : 0, 8, dt);
         it.pop = damp(it.pop, it === hi ? 1 : 0, it === hi ? 6 : 8, dt);
         const a0 = wrapA(it.a0 - base), a1 = a0 + (it.a1 - it.a0);
         if (row === mid && it.i >= 0 && Math.abs((a0 + a1) / 2) < fd) { fd = Math.abs((a0 + a1) / 2); frontI = it.i; }
@@ -294,9 +302,9 @@ export function mountDrum(host, { index, open }) {
       const ease = it.pop * it.pop * (3 - 2 * it.pop);
       gl.uniform1f(U.uA0, a0); gl.uniform1f(U.uA1, a1); gl.uniform1f(U.uY, row.y);
       gl.uniform1f(U.uScale, 1 + .16 * ease); gl.uniform1f(U.uPop, .32 * ease);
-      const ac = Math.abs((a0 + a1) / 2), wash = focusI >= 0 && it.i !== focusI ? .55 : 0;
-      gl.uniform1f(U.uDim, clamp(Math.max(0, ac - .35) * .55 + wash, 0, .9));
-      gl.uniform1f(U.uHover, it.hov);
+      const ac = Math.abs((a0 + a1) / 2);
+      gl.uniform1f(U.uDim, clamp(Math.max(0, ac - .35) * .55 + it.wsh, 0, .9));
+      gl.uniform1f(U.uHover, Math.max(it.hov, it.sel * .9));
       gl.uniform1f(U.uReady, tx.ready);
       // Tamaño aproximado en px para el radio de las esquinas
       const pxH = H * f / (R + cam) * Hh * .5;
@@ -306,9 +314,9 @@ export function mountDrum(host, { index, open }) {
   });
 
   return {
-    enter: i => bring(i),
-    leave: () => { focusI = -1; },
-    pick: i => { bring(i); },
+    enter: v => bring(v),
+    leave: () => { focusI = -1; focusSet = null; },
+    pick: v => { bring(v); },
     off() {
       alive = false; stop(); flow.destroy(); setCursorLabel('');
       el.removeEventListener('pointermove', onMove); el.removeEventListener('pointerleave', onLeave); el.removeEventListener('wheel', onWheelZ);

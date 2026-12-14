@@ -18,9 +18,12 @@ const PEEK = {
     return `<p class="peek__k">${tr('Wall infinito de campañas', 'Endless wall of campaigns')}</p><div class="peek__belt"><div>${row}${row}</div></div>`;
   },
   // Design (ronda 16d): pocas fotos, pequeñas, en una cinta lenta que entra y sale fundida
+  // 14/12/2026: cada cinta va hacia un lado (alternas) y en bucle: sus fotos se repiten las veces
+  // justas para que el panel siempre esté lleno, y la animación avanza exactamente una tanda
   design: () => `<p class="peek__k">${tr('Carruseles completos, en un túnel', 'Full carousels, in a tunnel')}</p>${DESIGN.slice(0, 3).map((d, i) => {
-    const s = d.slides.filter(src => !isVideo(src)).slice(0, 4).map(src => `<span><img src="${opt(src, 140)}" alt="" decoding="async"></span>`).join('');
-    return `<div class="peek__reel is-soft${i % 2 ? ' is-rev' : ''}"><b>${pad(i + 1)} ${esc(L(d, 'title'))}</b><div><div>${s}${s}</div></div></div>`;
+    const pics = d.slides.slice(0, 6), n = Math.max(2, Math.ceil(420 / (pics.length * 56)) + 1);
+    const s = pics.map(src => `<span><img src="${poster(src, 140)}" alt="" decoding="async"></span>`).join('');
+    return `<div class="peek__reel is-soft is-loop${i % 2 ? ' is-rev' : ''}" style="--n:${n};--t:${pics.length * 3.4}s"><b>${pad(i + 1)} ${esc(L(d, 'title'))}</b><div><div>${s.repeat(n)}</div></div></div>`;
   }).join('')}`,
   content: () => {
     // Pared de reels: tres columnas que suben a distinto ritmo

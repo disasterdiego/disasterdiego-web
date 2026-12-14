@@ -31,13 +31,17 @@ const pst=el.querySelector('.pst');let started=0,hov=0;
 const ready=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>pst.classList.add('off')));
 const go=()=>{if(started)return;started=1;clearTimeout(hov);RUN3D(el,'trofeo',{ready,label:'Trofeo JMM en 3D. Arrastra o usa las flechas para girarlo'})};
 window.__go3d=go;
-if(RUN3D.free)go();else{
+// Se monta solo, por detrás (en un momento libre), en escritorio con ratón, sin «reducir movimiento» ni
+// ahorro de datos. En el móvil se queda el fotograma hasta que lo tocas: así no baja el 3D si no se usa.
+const fine=matchMedia('(pointer:fine)').matches,lite=!!(navigator.connection&&navigator.connection.saveData);
+const auto=RUN3D.free&&fine&&!lite&&!matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(auto)(window.requestIdleCallback||setTimeout)(go,{timeout:400});else{
 const arm=ms=>{clearTimeout(hov);hov=setTimeout(go,ms)};
 el.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')arm(220)});
 el.addEventListener('pointerleave',()=>clearTimeout(hov));
 addEventListener('wheel',()=>{if(!started&&el.matches(':hover'))arm(420)},{passive:true});
 el.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')go()});
 el.addEventListener('click',go);el.addEventListener('keydown',go);
-(window.requestIdleCallback||setTimeout)(()=>['trofeo3d.js', 'c.json', 'paint.webp'].forEach(u=>fetch(u).catch(()=>{})),{timeout:1200});
+if(fine&&!lite)(window.requestIdleCallback||setTimeout)(()=>['trofeo3d.js', 'c.json', 'paint.webp'].forEach(u=>fetch('v2/'+u).catch(()=>{})),{timeout:1200});
 }
 </script></body></html>

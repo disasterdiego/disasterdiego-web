@@ -9,7 +9,7 @@ import { setBarSlot, backHref } from '../main.js';
 import { createScrollMap } from '../scrollmap.js';
 import { createBend } from '../bend.js';
 import { fxHide } from '../fx.js';
-import { tr, T, L } from '../i18n.js';
+import { tr, T, L, getLang } from '../i18n.js';
 import { premios } from '../premios.js';
 import { vicon, playIcon } from '../vicons.js';
 
@@ -20,7 +20,8 @@ const SOUND_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l
 
 function mediaHTML(m, ratio) {
   const url = m.url;
-  const r = m.ratio || ratio;
+  // mratio: formato en móvil (los iFrames de F1 y Avengers tienen maquetación vertical propia)
+  const r = (isNarrow() && m.mratio) || m.ratio || ratio;
   const style = `${r ? `aspect-ratio:${r};` : ''}${m.width ? `--w:${m.width};` : ''}`;
   // bare: la imagen va tal cual (sin transformar en Cloudinary: los webp animados con transparencia dan error)
   // m--live: interactivos (iFrames, premios). Van sin efecto de esquinas: estirar cada fotograma
@@ -34,7 +35,10 @@ function mediaHTML(m, ratio) {
     inner = `<div class="m__premios" data-premios="${url.slice(8)}"></div>`;
   } else if (url.startsWith('IFRAME:')) {
     // Interactivos con página propia (JMM trofeo/caja, giro del Monidero): se cargan al entrar en pantalla
-    inner = `<span class="m__wait" aria-hidden="true">${tr('Cargando', 'Loading')}</span><iframe data-lazy-src="${esc(url.slice(7))}" title="${esc(T(m.label || 'Interactivo'))}" loading="lazy"></iframe>`;
+    // allow: la cámara de Avengers y el micrófono de F1 piden permiso desde dentro del iFrame.
+    // En inglés, la página interactiva también (?lang=en)
+    const src = url.slice(7) + (getLang() === 'en' ? `${url.includes('?') ? '&' : '?'}lang=en` : '');
+    inner = `<span class="m__wait" aria-hidden="true">${tr('Cargando', 'Loading')}</span><iframe data-lazy-src="${esc(src)}" title="${esc(T(m.label || 'Interactivo'))}" allow="camera; microphone; autoplay; fullscreen" loading="lazy"></iframe>`;
   } else if (url.startsWith('EMBED:')) {
     inner = `<iframe data-srcdoc="${url.slice(6)}" title="${esc(T(m.label || 'Interactivo'))}" loading="lazy"></iframe>`;
   } else if (/youtu\.?be/.test(url)) {

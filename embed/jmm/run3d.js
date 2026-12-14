@@ -7,8 +7,8 @@ window.RUN3D = (el, kind, { ready, turn, label }) => {
   const fail = () => { const c = el.querySelector('.cue'); if (c) c.textContent = 'Tu navegador no puede mostrar el 3D'; };
   const inPage = () => {
     const s = document.createElement('script');
-    s.src = 'trofeo3d.js';
-    s.onload = () => { const o = { base: '', dpr }; if (turn) o.turn = turn; (kind === 'caja' ? JMM3D.caja(el, o) : JMM3D.mount(el, o)).then(ready).catch(fail); };
+    s.src = 'v2/trofeo3d.js';
+    s.onload = () => { const o = { base: 'v2/', dpr }; if (turn) o.turn = turn; (kind === 'caja' ? JMM3D.caja(el, o) : JMM3D.mount(el, o)).then(ready).catch(fail); };
     s.onerror = fail;
     document.head.append(s);
   };

@@ -1,0 +1,9 @@
+# 14/12/2026 · Caché de los interactivos pesados (Cloudflare Pages lee este archivo; no se publica).
+# Estas carpetas llevan la versión en el nombre: si cambia un archivo de dentro, se crea una carpeta
+# nueva (f2/, v3/…) y se cambia la ruta en giro.html / run3d.js / w3d.js. Así el navegador las guarda
+# un año sin volver a preguntar, y nunca enseña una versión vieja.
+/embed/monidero/f1/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/embed/jmm/v2/*
+  Cache-Control: public, max-age=31536000, immutable

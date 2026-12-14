@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cheetos × Avengers: Doomsday · ¿Héroe o villano?</title>
+<meta name="claude:search" content="Experiencia interactiva 3D de la promo Cheetos × Avengers: Doomsday. Eliges una bolsa en un carrusel 3D, un escáner te revela si eres héroe o villano y ves los premios. Pantalla de neón azul, verde o roja.">
+<link rel="preload" href="../_fonts/druk-heavy-italic.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="../_fonts/doritos-headline-blkit.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{"imports":{
+  "three":"../_lib/three/three.module.min.js",
+  "three/addons/":"../_lib/three/addons/"
+}}
+</script>
+</head>
+<body>
+<div id="app" data-state="boot">
+  <canvas id="gl" aria-hidden="true"></canvas>
+
+  <!-- Interfaz de la pantalla: vive en el mismo espacio 3D que las capas y se inclina con ellas -->
+  <div id="stage">
+    <div id="screen">
+      <section class="scr" data-s="welcome" aria-label="Inicio">
+        <div class="lyr" data-z="70">
+          <p class="lead" data-i="welcomeLead"></p>
+          <button class="btn" id="bStart" type="button"><span class="kit"></span><b data-i="welcomeCta"></b></button>
+          <button class="link" id="bDirect" type="button"><span data-i="welcomeDirect"></span><i class="chev"></i></button>
+        </div>
+      </section>
+
+      <section class="scr" data-s="scan" aria-label="Escáner">
+        <div class="lyr" data-z="70"><p class="tag" id="scanTag"></p><p class="status" id="scanStatus"></p></div>
+        <div class="lyr" data-z="30" aria-hidden="true">
+          <div class="flank fl-n"><i>5</i><i>4</i><i>3</i><i>2</i><i>1</i></div>
+          <ol class="flank fl-s"><li data-i="s1"></li><li data-i="s2"></li><li data-i="s3"></li><li data-i="s4"></li><li data-i="s5"></li></ol>
+          <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
+        </div>
+        <div class="lyr" data-z="150"><div class="count" id="count" aria-live="assertive"></div></div>
+      </section>
+
+      <section class="scr" data-s="reveal" aria-label="Resultado">
+        <div class="lyr" data-z="160">
+          <div class="slam"><small id="revName"></small><strong id="revSide"></strong></div>
+        </div>
+      </section>
+
+      <section class="scr" data-s="result" aria-label="Tu wallpaper">
+        <div class="lyr" data-z="70">
+          <div class="pill" id="resPill"></div>
+          <button class="btn btn--b1" id="bDownload" type="button"><span class="kit"></span><b data-i="download"></b></button>
+          <button class="link link--b2" id="bPrize" type="button"><span data-i="toPrize"></span><i class="chev"></i></button>
+          <button class="link link--b3" id="bAgain" type="button"><span data-i="again"></span></button>
+        </div>
+      </section>
+
+      <section class="scr" data-s="prize" aria-label="Premio">
+        <div class="lyr" data-z="70">
+          <div class="pinfo">
+            <p class="kicker" data-i="prizeKicker"></p>
+            <h2 class="pname" id="pName"></h2>
+            <p class="psub" id="pSub"></p>
+          </div>
+          <div class="pnav">
+            <button type="button" id="pPrev" class="arrow arrow--l" data-i-aria="prev"><img src="a/ui/otherprize-arrow-l2.webp" alt=""></button>
+            <span id="pIdx"></span>
+            <button type="button" id="pNext" class="arrow" data-i-aria="next"><img src="a/ui/otherprize-arrow-r2.webp" alt=""></button>
+          </div>
+          <button class="btn btn--b1" id="bHome" type="button"><span class="kit"></span><b data-i="home"></b></button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Selector de bolsa: plano, delante del carrusel 3D -->
+  <div id="pick" aria-label="Elige tu bolsa">
+    <p class="pk-title" data-i="pickTitle"></p>
+    <div class="pk-row">
+      <button type="button" class="arrow arrow--l" id="kPrev" data-i-aria="prev"><img src="a/ui/otherprize-arrow-l2.webp" alt=""></button>
+      <div class="pk-info" aria-live="polite">
+        <span class="pk-side" id="kSide"></span>
+        <strong id="kName"></strong>
+        <span class="pk-flavor" id="kFlavor"></span>
+      </div>
+      <button type="button" class="arrow" id="kNext" data-i-aria="next"><img src="a/ui/otherprize-arrow-r2.webp" alt=""></button>
+    </div>
+    <div class="pk-face" role="radiogroup" data-i-aria="faceGroup">
+      <button type="button" role="radio" aria-checked="true" data-face="demo" data-i="faceDemo"></button>
+      <button type="button" role="radio" aria-checked="false" data-face="cam" data-i="faceCam"></button>
+    </div>
+    <button class="btn btn--pick" id="bScan" type="button"><span class="kit"></span><b data-i="pickCta"></b></button>
+  </div>
+
+  <div id="hud" aria-hidden="true">
+    <span class="h-tl">CHEETOS × AVENGERS: DOOMSDAY<br><em data-i="hudSub"></em></span>
+    <span class="h-tr"><b id="hudStep">00 / 06</b><br><em id="hudName"></em></span>
+  </div>
+  <button type="button" id="sound" aria-pressed="false" data-i-aria="sound"><i></i><i></i><i></i><i></i></button>
+  <div id="flash" aria-hidden="true"></div>
+  <div id="boot" aria-hidden="true"><span>CARGANDO</span><i id="bootBar"></i></div>
+  <p id="sr" class="sr" aria-live="polite"></p>
+  <noscript><p class="noscript">Esta experiencia necesita JavaScript y WebGL.</p></noscript>
+</div>
+<script type="module" src="app.js"></script>
+<div class="demo" aria-label="Demo">DEMO</div>
+</body>
+</html>

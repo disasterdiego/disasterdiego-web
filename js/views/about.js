@@ -48,15 +48,30 @@ const workFor = b => {
   return PROJECTS.advertising.filter(p => re.test(`${p.title} ${p.headerTitle || ''} ${p.client || ''} ${p.id}`));
 };
 
+// Logos de un solo color que en gris quedaban casi blancos: van en silueta
+const SIL = new Set(["McDonald's"]);
+// Mismo peso óptico para todos: a igual área, los alargados salen más bajos y los cuadrados más altos
+const fitLogo = im => {
+  const go = () => {
+    let ar = im.naturalWidth && im.naturalHeight ? im.naturalWidth / im.naturalHeight : 0;
+    if (!ar) { const r = im.getBoundingClientRect(); ar = r.height ? r.width / r.height : 3; }
+    im.style.height = `${Math.round(clamp(Math.sqrt(5200 / ar), 26, 62))}px`;
+  };
+  im.complete ? go() : im.addEventListener('load', go, { once: true });
+};
+
 const head = (i, extra = '') => `<header class="ap__head"><span class="ap__n">${pad(i + 1)}</span><h2>${L(SECTIONS[i], 'name')}</h2><span class="ap__d">◎ ${L(SECTIONS[i], 'dist')}</span>${extra}</header>`;
 
 export function mountAbout(root) {
   // Texto letra a letra para la lente de capas (bio y «¿Hablamos?»)
   const lensText = txt => txt.split(/\s+/).map(w => `<span class="ap__w">${[...w].map(ch => `<span class="ap__l">${esc(ch)}</span>`).join('')}</span>`).join(' ');
-  const words = lensText(L(ABOUT, 'bio'));
+  // 14/12/2026: el titular es solo la primera frase de la bio; el resto va en texto pequeño
+  const bioAll = L(ABOUT, 'bio'), cut = bioAll.search(/[.!?](\s|$)/);
+  const lead = cut > 0 ? bioAll.slice(0, cut + 1) : bioAll, rest = cut > 0 ? bioAll.slice(cut + 1).trim() : '';
+  const words = lensText(lead);
   const brands = ABOUT.brands.map((b, i) => {
     const work = workFor(b);
-    const face = ABOUT.logos?.[b] ? `<img src="${ABOUT.logos[b]}" alt="" draggable="false">` : `<b>${esc(b)}</b>`;
+    const face = ABOUT.logos?.[b] ? `<img src="${ABOUT.logos[b]}" alt=""${SIL.has(b) ? ' class="is-sil"' : ''} draggable="false">` : `<b>${esc(b)}</b>`;
     return `<li class="ap__brand" style="--i:${i}">
       <button type="button" data-cursor-ui aria-expanded="false" aria-label="${esc(b)}: ${work.length} ${tr('proyectos', 'projects')}">
         <span class="ap__front">${face}<small>${esc(b)}</small></span>
@@ -82,16 +97,18 @@ export function mountAbout(root) {
         <p class="ap__bk" id="ap-dist">∞</p>
       </aside>
 
-      <section class="ap__s ap__hero" id="a-enfoque" data-s="0">
+      <section class="ap__s ap__hero is-seen" id="a-enfoque" data-s="0">
         ${head(0)}
         <div class="ap__heroin">
-          <h1 class="ap__bio" id="ap-bio">${words}</h1>
+          <div class="ap__htxt">
+            <h1 class="ap__bio" id="ap-bio" aria-label="${esc(lead)}">${words}</h1>
+            ${rest ? `<p class="ap__rest">${esc(rest)}</p>` : ''}
+            <div class="ap__row">
+              <p class="ap__now"><span>${tr('Ahora', 'Now')}</span><b>${esc(L(ABOUT.now, 'what'))}</b><em>${esc(L(ABOUT.now, 'where'))}</em></p>
+              <p class="ap__more">${tr('Baja para enfocar', 'Scroll to focus')} ↓</p>
+            </div>
+          </div>
           <figure class="ap__eye" id="fig"><canvas id="agl" aria-hidden="true"></canvas><img class="ap__flat" src="${IMG}" alt="Diego" hidden style="object-position:50% 30%"><i class="ap__cross" aria-hidden="true"></i></figure>
-        </div>
-        <div class="ap__row">
-          <p class="ap__now"><span>${tr('Ahora', 'Now')}</span><b>${esc(L(ABOUT.now, 'what'))}</b><em>${esc(L(ABOUT.now, 'where'))}</em></p>
-          <p class="ap__short">${esc(L(ABOUT, 'short'))}</p>
-          <p class="ap__more">${tr('Baja para enfocar', 'Scroll to focus')} ↓</p>
         </div>
       </section>
 
@@ -138,7 +155,7 @@ export function mountAbout(root) {
   const io = new IntersectionObserver(es => es.forEach(e => {
     if (!e.isIntersecting) return;
     const i = +e.target.dataset.s;
-    e.target.classList.add('is-seen');
+    if (!e.target.classList.contains('is-seen')) { e.target.classList.add('is-seen'); if (e.target.id === 'a-contacto') setTimeout(measure, 1200); }
     if (i === active) return;
     active = i;
     ringLinks.forEach((a, k) => a.classList.toggle('is-on', k === i));
@@ -146,6 +163,8 @@ export function mountAbout(root) {
     dist.animate?.([{ filter: 'blur(4px)', opacity: .2 }, { filter: 'none', opacity: 1 }], 420);
   }), { root, rootMargin: '-45% 0px -45% 0px' });
   secs.forEach(s => io.observe(s));
+
+  root.querySelectorAll('.ap__front img').forEach(fitLogo);
 
   // ---------- 02 Marcas: se giran ----------
   on($('#ap-brands'), 'click', e => {
@@ -185,13 +204,26 @@ export function mountAbout(root) {
   const bio = $('#ap-bio'), wordEls = [...bio.querySelectorAll('.ap__l'), ...root.querySelectorAll('.ap__mail .ap__l')];
   let wc = [];
   // Cada letra guarda su centro y, en el titular grande, un radio a su escala
-  const measure = () => { wc = wordEls.map(w => { const r = w.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, w.closest('.ap__mail') ? r.height * 1.25 : 0]; }); };
+  // 14/12/2026: se mide en coordenadas del documento (sumando el scroll) y solo al cargar, al
+  // cambiar de tamaño y al revelarse el contacto. Antes se medían todas las letras en cada
+  // evento de scroll, y eso trababa el recorrido por la página
+  const measure = () => { const sc = root.scrollTop; wc = wordEls.map(w => { const r = w.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2 + sc, w.closest('.ap__mail') ? r.height * 1.25 : 0]; }); };
   let px = -1e4, py = -1e4, lx = -1e4, ly = -1e4, pointerT = 0;
   on(root, 'pointermove', e => { if (e.pointerType === 'mouse') { px = e.clientX; py = e.clientY; pointerT = 2; } }, { passive: true });
-  on(root, 'scroll', () => { measure(); }, { passive: true });
   on(window, 'resize', measure, { passive: true });
   requestAnimationFrame(measure);
-  addEventListener('fontchange', measure, { once: true });
+  const remeasure = setTimeout(measure, 900);
+  offs.push(() => clearTimeout(remeasure));
+  document.fonts?.ready.then(() => { if (root.isConnected) measure(); });
+  // La lente y el retrato solo trabajan con su sección en pantalla; el anillo, solo con el recorrido
+  let heroOn = true, mailOn = false, dialOn = false;
+  const vis = new IntersectionObserver(es => es.forEach(e => {
+    if (e.target.id === 'a-enfoque') heroOn = e.isIntersecting;
+    else if (e.target.id === 'a-contacto') mailOn = e.isIntersecting;
+    else dialOn = e.isIntersecting;
+  }), { root });
+  ['#a-enfoque', '#a-contacto', '#ap-dial'].forEach(s => vis.observe($(s)));
+  offs.push(() => vis.disconnect());
 
   // ---------- Retrato con cristal líquido ----------
   const fig = $('#fig'), canvas = $('#agl');
@@ -231,10 +263,12 @@ export function mountAbout(root) {
   }
   on(window, 'resize', () => glSize(), { passive: true });
 
-  let t = 0;
+  let t = 0, lastSc = -1;
   const stop = ticker.add(dt => {
     t += dt;
     pointerT = Math.max(0, pointerT - dt);
+    const sc = root.scrollTop;
+    if (heroOn || mailOn) {
     // Sin ratón (o quieto), la lente recorre la bio sola
     const bb = bio.getBoundingClientRect();
     if (!pointerT && !reduced) {
@@ -246,7 +280,7 @@ export function mountAbout(root) {
     wordEls.forEach((w, i) => {
       const c = wc[i];
       if (!c) return;
-      const ddx = c[0] - lx, ddy = c[1] - ly, dd = Math.hypot(ddx, ddy);
+      const ddx = c[0] - lx, ddy = c[1] - sc - ly, dd = Math.hypot(ddx, ddy);
       const f = clamp(1 - dd / Math.max(R, c[2]), 0, 1);
       const v = f * f * (3 - 2 * f);
       // Capas: cada letra, en su sitio, se abre en copias desenfocadas
@@ -256,18 +290,31 @@ export function mountAbout(root) {
       }
     });
     // El retrato mira hacia donde está la lente de las palabras
-    const fb = fig.getBoundingClientRect();
-    drawLens(clamp((lx - fb.left) / Math.max(1, fb.width), .15, .85), clamp((ly - fb.top) / Math.max(1, fb.height), .2, .8), dt);
+    if (heroOn) {
+      const fb = fig.getBoundingClientRect();
+      drawLens(clamp((lx - fb.left) / Math.max(1, fb.width), .15, .85), clamp((ly - fb.top) / Math.max(1, fb.height), .2, .8), dt);
+    }
+    }
 
-    pos = damp(pos, tpos, drag ? 30 : 9, dt);
-    const sw = stops[0]?.offsetWidth || 240;
-    track.style.transform = `translate3d(${(-pos * sw).toFixed(1)}px,0,0)`;
-    stops.forEach((s, i) => { const d = Math.abs(i - pos); s.style.setProperty('--d', Math.min(d, 2).toFixed(3)); });
-    dial.style.setProperty('--rot', `${(-pos * 24).toFixed(1)}deg`);
+    // Recorrido: solo se escribe lo que cambia (antes, cada fotograma y en toda la página)
+    if (dialOn || Math.abs(pos - tpos) > 1e-4) {
+      pos = damp(pos, tpos, drag ? 30 : 9, dt);
+      if (Math.abs(pos - tpos) < 1e-4) pos = tpos;
+      if (pos !== track._p) {
+        track._p = pos;
+        const sw = stops[0]?.offsetWidth || 240;
+        track.style.transform = `translate3d(${(-pos * sw).toFixed(1)}px,0,0)`;
+        stops.forEach((s, i) => { const d = Math.min(Math.abs(i - pos), 2).toFixed(3); if (d !== s._d) { s._d = d; s.style.setProperty('--d', d); } });
+        dial.style.setProperty('--rot', `${(-pos * 24).toFixed(1)}deg`);
+      }
+    }
     // Como el anillo de un objetivo: la escala corre y la aguja marca a qué distancia estás
-    const sp = root.scrollTop / Math.max(1, root.scrollHeight - root.clientHeight);
-    ticks.style.backgroundPositionY = `${(-sp * 160).toFixed(1)}px`;
-    needle.style.top = `${(sp * 100).toFixed(2)}%`;
+    if (sc !== lastSc) {
+      lastSc = sc;
+      const sp = sc / Math.max(1, root.scrollHeight - root.clientHeight);
+      ticks.style.backgroundPositionY = `${(-sp * 160).toFixed(1)}px`;
+      needle.style.top = `${(sp * 100).toFixed(2)}%`;
+    }
   });
 
   return () => {

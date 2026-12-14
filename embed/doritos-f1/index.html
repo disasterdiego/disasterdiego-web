@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Doritos × F1 · Crunch &amp; Launch</title>
+<meta name="claude:search" content="Experiencia interactiva en 3D de la promo Doritos × F1 Crunch &amp; Launch. Semáforo de salida, diez segundos de crujidos pulsando la pantalla con tacómetro en decibelios, clasificación y premios holográficos. Estética de neón naranja sobre negro.">
+<link rel="preload" href="../_fonts/druk-wide-bold.woff" as="font" type="font/woff" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{"imports":{
+  "three":"../_lib/three/three.module.min.js",
+  "three/addons/":"../_lib/three/addons/"
+}}
+</script>
+</head>
+<body>
+<div id="app" data-v="boot">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <button id="tap" type="button" tabindex="-1" aria-hidden="true"></button>
+
+  <div id="ui">
+    <header class="top">
+      <img class="lockup" src="a/logos_f1_doritos.webp" alt="F1 × Doritos">
+      <img class="cl" src="a/crunch_launch.webp" alt="Crunch &amp; Launch">
+    </header>
+
+    <section class="v" data-v="intro">
+      <h1 class="title" data-i="introTitle"></h1>
+      <div class="chips">
+        <div class="chip chip--l"><b>12<small>/66</small></b><span data-i="laps"></span></div>
+        <div class="chip chip--r"><b>0,90<small>/5M</small></b><span data-i="decibels"></span></div>
+      </div>
+      <div class="foot">
+        <p class="copy" data-i="introCopy"></p>
+        <div class="mode" role="radiogroup" data-i-aria="modeGroup">
+          <button type="button" role="radio" aria-checked="true" data-mode="tap" data-i="modeTap"></button>
+          <button type="button" role="radio" aria-checked="false" data-mode="mic" data-i="modeMic"></button>
+        </div>
+        <button class="cta" id="bStart" type="button"><span data-i="start"></span></button>
+        <button class="skip" id="bSkip" type="button" data-i="skip"></button>
+      </div>
+    </section>
+
+    <section class="v" data-v="lights">
+      <h2 class="title" data-i="grid"></h2>
+      <div class="numbox"><span id="num">5</span></div>
+    </section>
+
+    <section class="v" data-v="race">
+      <div class="lapchip"><b id="laps">0</b><span data-i="yourLaps"></span></div>
+      <svg class="mini" viewBox="-0.55 -0.2 1.1 0.4" aria-hidden="true"><path id="miniPath"/><circle id="miniCar" r=".022"/></svg>
+      <div class="readout" aria-live="off"><b id="db">0.0</b><span>DB</span></div>
+      <p class="hint" id="hint"></p>
+      <div class="timer"><i id="timer"></i></div>
+      <ol class="board board--live" id="liveBoard"></ol>
+    </section>
+
+    <section class="v" data-v="results">
+      <h2 class="title" id="resTitle"></h2>
+      <p class="sub" id="resSub"></p>
+      <ol class="board" id="board"></ol>
+      <div class="stats">
+        <div class="st"><span data-i="sDate"></span><b id="sDate"></b></div>
+        <div class="st st--big"><span data-i="sTotal"></span><b id="sTotal"></b><em>DB</em></div>
+        <div class="st"><span data-i="sLast"></span><b id="sLast"></b></div>
+        <div class="st st--wide"><span data-i="sPct"></span><b id="sPct"></b></div>
+      </div>
+      <button class="cta" id="bPrizes" type="button"><span data-i="toPrizes"></span></button>
+    </section>
+
+    <section class="v" data-v="prizes">
+      <h2 class="title" data-i="prizesTitle"></h2>
+      <div class="pinfo">
+        <b class="pname" id="pName"></b>
+        <span class="psub" id="pSub"></span>
+        <div class="pnav">
+          <button type="button" id="pPrev" class="arr arr--l" data-i-aria="prev"></button>
+          <span id="pIdx"></span>
+          <button type="button" id="pNext" class="arr" data-i-aria="next"></button>
+        </div>
+      </div>
+      <button class="back" id="bBack" type="button"><i></i><span data-i="backStart"></span></button>
+    </section>
+  </div>
+
+  <button type="button" id="sound" aria-pressed="false" data-i-aria="sound"><i></i><i></i><i></i><i></i></button>
+  <div id="flash" aria-hidden="true"></div>
+  <div id="boot" aria-hidden="true"><span>CARGANDO</span><i id="bootBar"></i></div>
+  <p id="sr" class="sr" aria-live="polite"></p>
+</div>
+<script type="module" src="app.js"></script>
+<div class="demo" aria-label="Demo">DEMO</div>
+</body>
+</html>

@@ -5,7 +5,7 @@
 //   a su ritmo. Pasar por encima agranda la pieza y la reproduce; clic, en grande.
 // En ninguna se recorta una pieza ni se separa el color.
 // OJO: likes y comentarios se guardan solo en el navegador de quien los deja.
-import { CONTENT } from '../data.js';
+import { CONTENT as ALL, CONTENT_GROUPS } from '../data.js';
 import { setCursorLabel, setBarSlot } from '../main.js';
 import { createIndex } from '../index-list.js';
 import { openLightbox, closeLightbox } from '../lightbox.js';
@@ -16,6 +16,17 @@ import { mountDrum } from './drum.js';
 const isVideo = u => u.endsWith('.mp4') || u.includes('/video/upload/');
 export const ratioOf = r => { const [a, b] = String(r).split('/').map(Number); return a / b; };
 const pad = n => String(n).padStart(2, '0');
+
+// 14/12/2026 · Grupos. El menú lista grupos (no vídeos) y en pantalla van intercalados: cada
+// grupo se reparte a lo largo de la lista para que sus piezas no salgan juntas
+const GROUPS = [...CONTENT_GROUPS, { id: '', title: 'Más', title_en: 'More' }]
+  .map(g => ({ ...g, items: ALL.map((c, i) => ((c.group || '') === g.id ? i : -1)).filter(i => i >= 0) }))
+  .filter(g => g.items.length);
+const CONTENT = GROUPS
+  .flatMap((g, gi) => g.items.map((ci, k) => ({ ci, p: (k + (gi + 1) / (GROUPS.length + 1)) / g.items.length })))
+  .sort((a, b) => a.p - b.p).map(o => ALL[o.ci]);
+const GROUP_OF = CONTENT.map(c => GROUPS.findIndex(g => g.id === (c.group || '')));
+const MEMBERS = GROUPS.map((_, gi) => CONTENT.map((_, i) => (GROUP_OF[i] === gi ? i : -1)).filter(i => i >= 0));
 const mmss = s => `${pad(Math.floor(s / 60))}:${pad(Math.floor(s % 60))}`;
 
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 4.6 13.4A4.6 4.6 0 0 1 12 6.9a4.6 4.6 0 0 1 7.4 6.5z"/></svg>';
@@ -44,11 +55,13 @@ export function mountContent(root) {
   root.innerHTML = '<div class="cstage" id="cstage"></div>';
   const stage = root.querySelector('#cstage');
   let api = null, mode = '';
-  const index = createIndex(root, CONTENT.map(c => ({ title: L(c, 'title') })), {
-    onEnter: i => api?.enter?.(i),
+  // Índice por grupos: pasar por uno señala todos sus vídeos; elegirlo entra en el feed por el primero
+  const groupIndex = createIndex(root, GROUPS.map(g => ({ title: L(g, 'title') })), {
+    onEnter: g => api?.enter?.(MEMBERS[g]),
     onLeave: () => api?.leave?.(),
-    onPick: i => (mode === 'drum' ? show('feed', i) : api?.pick?.(i)),
+    onPick: g => (mode === 'drum' ? show('feed', MEMBERS[g][0]) : api?.pick?.(MEMBERS[g])),
   });
+  const index = { setActive: i => groupIndex.setActive(i < 0 ? -1 : GROUP_OF[i]) };
   const show = (m, at = 0) => {
     mode = m;
     api?.off();
@@ -58,7 +71,7 @@ export function mountContent(root) {
     root.dataset.mode = m;
     if (m === 'drum') {
       setBarSlot('');
-      api = mountDrum(stage, { index, open: i => show('feed', i) });
+      api = mountDrum(stage, { index, open: i => show('feed', i), items: CONTENT });
     } else {
       const slot = setBarSlot(`<button type="button" class="bar__back" id="c-back" data-cursor-ui>← ${tr('Cilindro', 'Cylinder')}</button>`);
       slot.querySelector('#c-back').addEventListener('click', () => show('drum'));
@@ -266,8 +279,17 @@ function mountFeed(root, { index }) {
     }
   });
 
+  // Desde el índice llega un grupo: si el vídeo actual es suyo no se mueve; si no, va al más cercano
+  const goGroup = v => {
+    if (!Array.isArray(v)) return go(v);
+    const c = mod(Math.round(tp), n);
+    if (v.includes(c)) return;
+    let best = v[0], bd = 1e9;
+    for (const i of v) { const d = Math.abs(wrap(i - c, n)); if (d < bd) { bd = d; best = i; } }
+    go(best);
+  };
   return {
-    enter: go, pick: go,
+    enter: goGroup, pick: goGroup,
     jump(i) { tp = p = i; },
     off() {
       stop();
