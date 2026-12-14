@@ -62,7 +62,7 @@ const DPV = `${CL}/video/upload/dia-del-padre`;
 const advertising = [
   {
     id: 'monidero', title: "MONIDERO", headerTitle: "MONIDERO<br>MONOPOLY X MCD", cat: "Art Direction", date: "AUG 2026", // CONFIRMAR fecha
-    cover: `${MO}/00_portada`, logo: MCD,
+    cover: `${CL}/image/upload/f_auto,q_auto/1`, logo: MCD, // portada: la que ya tenía la web
     desc1: "Si es dinero, merece un monedero.",
     desc2: "Este año, las etiquetas de Monopoly en McDonald’s eran dinero. Les dimos un sitio donde guardarlas.",
     info1: "Este año, cada etiqueta de Monopoly en McDonald’s era dinero dentro del juego: los Moni. Y el dinero no se lleva suelto en el bolsillo de atrás.",
@@ -148,7 +148,7 @@ const advertising = [
   },
   {
     id: 'mcd-3am', title: "MCDONALD’S 3 A.M.", headerTitle: "MCDONALD’S<br>3 A.M.", cat: "Film & Print", date: "VERANO 2026", // CONFIRMAR fecha (la ficha dice 2026)
-    cover: `${M3}/00_cover`, logo: MCD,
+    cover: `${M3}/00_portada_v2`, logo: MCD,
     desc1: "La hora de cierre siempre estuvo en el logo.",
     desc2: "McDonald’s abre hasta las 3 de la madrugada. Lo contamos girando la M noventa grados.",
     info1: "McDonald’s ampliaba su horario hasta las tres de la madrugada. Había que contarlo sin que pareciera un cartel de horarios, y que se leyera de noche y desde el coche.",
@@ -195,7 +195,7 @@ const advertising = [
   },
   {
     id: 'cdec-tour', title: "TOUR C DE C 2025", headerTitle: "TOUR<br>C DE C 2025", cat: "Film & Campaign", date: "NOV 2024",
-    cover: `${CC}/00_portada`, logo: 'assets/logos/logo_cdec.svg',
+    cover: `${CC}/00_portada_v3`, logo: 'assets/logos/logo_cdec.svg',
     desc1: "¿Quién mejor para formar el talento que quien lo premia?",
     desc2: "La campaña del Tour c de c 2025, hecha por alumnos del Tour anterior.",
     info1: "¿Quién mejor para formar el talento creativo que la institución que lo premia en todo el país? El c de c abría el Tour 2025, su puerta a las agencias para estudiantes, y la campaña sale de esa pregunta.",
@@ -218,7 +218,7 @@ const advertising = [
   },
   {
     id: 'dia-del-padre', title: "DE MAYOR QUIERO SER PAPÁ", headerTitle: "DE MAYOR<br>QUIERO SER PAPÁ", cat: "Print", date: "MAR 2025", // CONFIRMAR fecha
-    cover: `${DP}/00_portada`, logo: MCD,
+    cover: `${DP}/00_portada_v2`, logo: MCD,
     desc1: "Todos hemos imitado el bigote de papá. Esta vez, con una patata.",
     desc2: "Tres prints para el Día del Padre de McDonald’s: una cara, una patata y el logo. Sin titular.",
     info1: "Día del Padre en McDonald’s y nuestra primera pieza para la marca en TBWA\\España. De pequeños, todos quisimos ser como papá, y lo primero que copiábamos era lo que más se veía: el bigote.",

@@ -81,7 +81,7 @@ const guide = () => `<div class="dguide" aria-hidden="true">
 function mountArco(host, index, col) {
   host.insertAdjacentHTML('beforeend', `<div class="ar" id="ar" data-gesture="xy">
       <div class="ar__stage">${DESIGN.map((d, i) => `
-        <div class="ar__p" data-i="${i}">${d.slides.map((src, k) => `<button type="button" class="ar__s" data-k="${k}"><img src="${thumb(src, k ? 620 : 860)}" data-k="${k}" alt="" draggable="false"></button>`).join('')}</div>`).join('')}
+        <div class="ar__p" data-i="${i}">${d.slides.map((src, k) => `<button type="button" class="ar__s" data-k="${k}"><img src="${thumb(src, k ? 620 : 860)}" data-k="${k}" alt="" draggable="false">${isVideo(src) ? `<video class="ar__v" data-src="${src}" muted loop playsinline preload="none" aria-hidden="true"></video>` : ''}</button>`).join('')}</div>`).join('')}
       </div>
       <div class="ar__dots" id="ar-dots" aria-hidden="true"></div>
       <div class="ar__info" aria-live="polite">
@@ -104,6 +104,17 @@ function mountArco(host, index, col) {
     if (im.complete && im.naturalWidth) fit(); else im.addEventListener('load', fit, { once: true });
   });
   // Ronda 17: el texto del proyecto va a la derecha, a la altura del índice de la izquierda
+  // Los vídeos (antes solo su fotograma) se reproducen cuando están a la vista: las fotos
+  // del proyecto centrado y la portada de sus vecinos. El resto, en pausa; se cargan al salir
+  const vids = [...ar.querySelectorAll('.ar__v')].map(v => ({ v, s: v.parentElement, o: +v.closest('.ar__p').dataset.i }));
+  vids.forEach(({ v, s }) => v.addEventListener('playing', () => s.classList.add('is-vid'), { once: true }));
+  const playT = setInterval(() => {
+    for (const x of vids) {
+      const on = x.s.parentElement.style.visibility !== 'hidden' && +x.s.style.opacity > .3 && Math.abs(wrap(x.o - p, N)) < 1.6;
+      if (on) { if (x.v.dataset.src) { x.v.src = x.v.dataset.src; delete x.v.dataset.src; } if (x.v.paused) x.v.play().catch(() => {}); }
+      else if (!x.v.paused) x.v.pause();
+    }
+  }, 200);
   const infoEl = ar.querySelector('.ar__info');
   if (isNarrow()) col.prepend(infoEl); else infoEl.classList.add('is-right');
   const ps = [...ar.querySelectorAll('.ar__p')].map((el, i) => ({ el, i, ss: [...el.children], open: 0, v: 0, tv: 0 }));
@@ -261,5 +272,5 @@ function mountArco(host, index, col) {
     spd = damp(spd, Math.min(sv, 1.4), 8, dt);
     if (cur >= 0) { const k = mod(Math.round(ps[cur].tv), DESIGN[cur].slides.length); if (k !== lastK) { lastK = k; info(); } }
   });
-  return { go, off: () => { infoEl.remove(); stop(); offDrag(); roA.disconnect(); clearTimeout(wt); ar.removeEventListener('wheel', onWheel); removeEventListener('pointermove', onMove); removeEventListener('keydown', onKey); removeEventListener('resize', size); } };
+  return { go, off: () => { infoEl.remove(); stop(); clearInterval(playT); vids.forEach(({ v }) => { v.pause(); v.removeAttribute("src"); v.load(); }); offDrag(); roA.disconnect(); clearTimeout(wt); ar.removeEventListener('wheel', onWheel); removeEventListener('pointermove', onMove); removeEventListener('keydown', onKey); removeEventListener('resize', size); } };
 }

@@ -126,7 +126,12 @@ export function mountWall(root, { row = false, index } = {}) {
   captions();
   addEventListener('fontchange', captions);
 
-  const COLS = 6, ROWS = 4;
+  // 14/12/2026: antes 6 × 4 celdas con los proyectos en orden: cada fila corría uno y el mismo
+  // proyecto caía en la diagonal de al lado. Ahora el mosaico mide justo un periodo del reparto
+  // (columnas pares por el desfase) y, para el tamaño de la pantalla, se elige el reparto que
+  // deja las copias de cada proyecto lo más lejos posible, a los lados y en vertical (arrange)
+  const NP = list.length;
+  const COLS = NP % 2 ? NP * 2 : NP, ROWS = NP;
   const rnd = seeded(1789);
   const cells = [];
   const seedRnd = seeded(733);
@@ -135,7 +140,7 @@ export function mountWall(root, { row = false, index } = {}) {
   } else {
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       cells.push({
-        r, c, i: (r * COLS + c) % list.length,
+        r, c, i: (r * COLS + c) % NP,
         size: .86 + rnd() * .26, sx: rnd() * 2 - 1, sy: rnd() * 2 - 1,
         rot: 0, _r: rnd(),
         tiltX: 0, tiltY: 0, scale: 1, wash: 0,
@@ -160,6 +165,7 @@ export function mountWall(root, { row = false, index } = {}) {
       wrapX = list.length * cw; wrapY = H * 8;
       cells.forEach(c => { c.x = c.c * cw; c.y = 0; });
     } else {
+      // Separación de siempre (14/12/2026: se probó con más aire y Diego la quiere igual de junta)
       base = narrow ? W * .62 : clamp(W * .21, 260, 460);
       cw = base * (narrow ? 1.28 : 1.62);
       ch = base * .5625 + base * (narrow ? .5 : .62);
@@ -168,9 +174,32 @@ export function mountWall(root, { row = false, index } = {}) {
         c.x = c.c * cw + c.sx * base * .08;
         c.y = c.r * ch + (c.c % 2 ? ch / 2 : 0) + c.sy * base * .1;
       });
+      arrange();
     }
     gl.uniform2f(U.uRes, W, H);
   };
+  // Reparto en celosía: proyecto = (a·columna + b·fila) mod N. Se prueban todos los a, b y gana
+  // el que hace mayor la distancia mínima entre dos copias, medida en pantallas (la mayor de
+  // |dx|/ancho y |dy|/alto, dando la vuelta al mosaico): así no se ven dos iguales a la vez
+  function arrange() {
+    if (row || NP < 3) return;
+    const pos = cells.map(c => [c.c * cw, c.r * ch + (c.c % 2 ? ch / 2 : 0)]);
+    let best = null, bd = -1, bs = -1;
+    for (let a = 1; a < NP; a++) for (let b = 1; b < NP; b++) {
+      const lab = cells.map(c => (a * c.c + b * c.r) % NP);
+      let dmin = Infinity, sum = 0;
+      for (let i = 0; i < cells.length; i++) for (let j = i + 1; j < cells.length; j++) {
+        if (lab[i] !== lab[j]) continue;
+        let dx = Math.abs(pos[i][0] - pos[j][0]) % wrapX, dy = Math.abs(pos[i][1] - pos[j][1]) % wrapY;
+        dx = Math.min(dx, wrapX - dx); dy = Math.min(dy, wrapY - dy);
+        const d = Math.max(dx / W, dy / H);
+        if (d < dmin) dmin = d;
+        sum += Math.min(d, 2);
+      }
+      if (dmin > bd + 1e-6 || (Math.abs(dmin - bd) < 1e-6 && sum > bs)) { bd = dmin; bs = sum; best = lab; }
+    }
+    if (best) cells.forEach((c, k) => { c.i = best[k]; });
+  }
   cells.forEach(c => { c.seed = seedRnd(); });
   size();
   addEventListener('resize', size, { passive: true });
@@ -260,6 +289,9 @@ export function mountWall(root, { row = false, index } = {}) {
   addEventListener('keydown', onKey);
 
   const stop = ticker.add((dt, t) => {
+    // Con un proyecto abierto encima (tapa casi toda la pantalla), el muro se queda quieto y no
+    // se repinta: toda la GPU para el proyecto y sus interactivos 3D
+    if (document.body.classList.contains('layer-open')) return;
     if (wheelT && performance.now() - wheelT > 200) { wheelT = 0; if (!dragging) fishT = 0; }
     if (snapT > 0) { snapT -= dt; if (snapT <= 0) snap(); }
     if (!row && !dragging && !wheelT && !reduced && sideFocus < 0) { const s = hovered ? .1 : 1; tx -= 8 * dt * s; ty -= 16 * dt * s; }

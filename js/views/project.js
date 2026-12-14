@@ -22,7 +22,10 @@ function mediaHTML(m, ratio) {
   const r = m.ratio || ratio;
   const style = `${r ? `aspect-ratio:${r};` : ''}${m.width ? `--w:${m.width};` : ''}`;
   // bare: la imagen va tal cual (sin transformar en Cloudinary: los webp animados con transparencia dan error)
-  const cls = `m${m.width ? ' m--narrow' : ''}${m.bare ? ' m--bare' : ''}`;
+  // m--live: interactivos (iFrames, premios). Van sin efecto de esquinas: estirar cada fotograma
+  // un bloque que pinta su propio 3D o su propio HTML costaba fluidez al hacer scroll
+  const live = /^(IFRAME|EMBED|PREMIOS):/.test(url);
+  const cls = `m${m.width ? ' m--narrow' : ''}${m.bare ? ' m--bare' : ''}${live ? ' m--live' : ''}${url.startsWith('IFRAME:') ? ' m--3d' : ''}`;
   const badge = m.label ? `<span class="m__badge">${esc(T(m.label))}</span>` : '';
   let inner;
   if (url.startsWith('PREMIOS:')) {
@@ -30,7 +33,7 @@ function mediaHTML(m, ratio) {
     inner = `<div class="m__premios" data-premios="${url.slice(8)}"></div>`;
   } else if (url.startsWith('IFRAME:')) {
     // Interactivos con página propia (JMM trofeo/caja, giro del Monidero): se cargan al entrar en pantalla
-    inner = `<iframe data-lazy-src="${esc(url.slice(7))}" title="${esc(T(m.label || 'Interactivo'))}" loading="lazy"></iframe>`;
+    inner = `<span class="m__wait" aria-hidden="true">${tr('Cargando', 'Loading')}</span><iframe data-lazy-src="${esc(url.slice(7))}" title="${esc(T(m.label || 'Interactivo'))}" loading="lazy"></iframe>`;
   } else if (url.startsWith('EMBED:')) {
     inner = `<iframe data-srcdoc="${url.slice(6)}" title="${esc(T(m.label || 'Interactivo'))}" loading="lazy"></iframe>`;
   } else if (/youtu\.?be/.test(url)) {
@@ -203,6 +206,56 @@ export function mountProject(root, route) {
   });
   let lastY = 0, sv = 0;
 
+  // Interactivos (IFRAME:, el trofeo y la caja de JMM, el giro del Monidero). Cada página se
+  // carga al asomar, de una en una, y se descarga entera al alejarse más de una pantalla. Las de
+  // JMM enseñan al momento su fotograma y solo montan el 3D (lo pesado) cuando las tocas.
+  const liveQ = new Set();
+  let liveBusy = false, liveT = 0;
+  const startLive = f => {
+    const box = f.closest('.m'), g = f._gen = (f._gen || 0) + 1;
+    liveBusy = true;
+    box.classList.add('is-booting');
+    const done = () => {
+      if (f._gen !== g) return;
+      box.classList.add('is-live'); box.classList.remove('is-booting');
+      liveBusy = false;
+    };
+    f.addEventListener('load', () => setTimeout(done, 40), { once: true });
+    setTimeout(done, 8000);
+    f._url = f._url || f.dataset.lazySrc; delete f.dataset.lazySrc;
+    f.src = f._url;
+  };
+  // Al alejarse más de una pantalla, el 3D se descarga entero (su WebGL y su memoria) y vuelve
+  // a cargarse, con la misma espera, si regresas: nunca hay varios 3D vivos a la vez
+  const stopLive = f => {
+    const box = f.closest('.m');
+    if (!f._url || f.dataset.lazySrc) return;
+    if (box.classList.contains('is-booting')) liveBusy = false;
+    f._gen = (f._gen || 0) + 1;
+    box.classList.remove('is-live', 'is-booting');
+    f.dataset.lazySrc = f._url;
+    f.src = 'about:blank';
+  };
+  const liveTick = () => {
+    liveT = 0;
+    if (!liveQ.size) return;
+    const vw = innerWidth, vh = innerHeight;
+    for (const f of liveQ) {
+      // 14/12/2026: las páginas 3D ya son ligeras (enseñan su fotograma y montan el 3D al tocarlas),
+      // así que basta con que el bloque asome: no hace falta esperar a que pare el scroll
+      const r = f.getBoundingClientRect();
+      const vis = Math.max(0, Math.min(r.bottom, vh) - Math.max(r.top, 0)) * Math.max(0, Math.min(r.right, vw) - Math.max(r.left, 0));
+      if (liveBusy || vis <= 0) continue;
+      liveQ.delete(f);
+      startLive(f);
+      break;
+    }
+    if (liveQ.size) liveT = setTimeout(liveTick, 80);
+  };
+  const wantLive = f => { liveQ.add(f); if (!liveT) liveT = setTimeout(liveTick, 30); };
+  const ioFar = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) { const f = e.target.querySelector('iframe'); if (f) { liveQ.delete(f); stopLive(f); } } }), { root, rootMargin: '100%' });
+  root.querySelectorAll('.m--3d').forEach(el => ioFar.observe(el));
+
   // Entrada de medios y arranque perezoso
   const io = new IntersectionObserver(es => es.forEach(e => {
     const el = e.target;
@@ -216,12 +269,14 @@ export function mountProject(root, route) {
       const f = el.querySelector('iframe[data-srcdoc]');
       if (f) { f.srcdoc = EMBEDS[f.dataset.srcdoc]; delete f.dataset.srcdoc; }
       const fl = el.querySelector('iframe[data-lazy-src]');
-      if (fl) { fl.src = fl.dataset.lazySrc; delete fl.dataset.lazySrc; }
+      if (fl) wantLive(fl);
       const y = el.querySelector('[data-yt]');
       if (y) startLoop(y, players, timers);
     } else {
       const v = el.querySelector('video');
       if (v && !v.paused) v.pause();
+      const fl = el.querySelector('iframe[data-lazy-src]');
+      if (fl) liveQ.delete(fl);
     }
   }), { root, threshold: .08, rootMargin: '0px 0px -4% 0px' });
   root.querySelectorAll('[data-reveal]').forEach(el => io.observe(el));
@@ -378,7 +433,7 @@ export function mountProject(root, route) {
     removeEventListener('keydown', onKey); removeEventListener('resize', onResize);
     pulse.v = 0; pulse.raw = 0;
     map.destroy();
-    io.disconnect();
+    io.disconnect(); ioFar.disconnect(); clearTimeout(liveT); liveQ.clear();
     timers.forEach(clearInterval);
     players.forEach(pl => { try { pl.destroy(); } catch {} });
     root.querySelectorAll('video').forEach(v => { v.pause(); v.removeAttribute('src'); v.load(); });

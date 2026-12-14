@@ -9,7 +9,7 @@
 import { getGL, program, texture, reduced, isNarrow, finePointer, EDGE } from './lib.js';
 import { createTextWarp } from './warp.js';
 
-const TEXTS = '.p__eyebrow, .p__intro > *, .p__info > *, .p__hw, .p__cols > p, .print__t > *, .p__hs, .next__in, .m.is-dom';
+const TEXTS = '.p__eyebrow, .p__intro > *, .p__info > *, .p__hw, .p__cols > p, .print__t > *, .p__hs, .next__in, .m.is-dom:not(.m--live)';
 
 const VS = `precision highp float;
 attribute vec2 aPos; uniform vec4 uR; uniform vec2 uRes; uniform float uK;
@@ -47,7 +47,7 @@ export function createBend(view, { boxes = [] } = {}) {
   const QS = new URLSearchParams(location.search);
   // En el móvil se estiran las fotos, los vídeos y los titulares; los párrafos no (cada
   // elemento estirado cuesta en un teléfono y el efecto se lee en las cajas grandes)
-  const TOUCH_SEL = QS.get('mtext') === '1' ? `${TEXTS}, .m` : '.m, .p__hw, .p__title, .next__in';
+  const TOUCH_SEL = QS.get('mtext') === '1' ? `${TEXTS}, .m:not(.m--live)` : '.m:not(.m--live), .p__hw, .p__title, .next__in';
   const dw = createTextWarp(view, view.querySelector('.ptrack') || view, QS.get('mwarp') === '0' ? '.nada' : touch ? TOUCH_SEL : TEXTS);
   const gl = reduced || touch ? null : getGL(canvas, { antialias: true, preserveDrawingBuffer: false });
   const items = [], queue = [];
