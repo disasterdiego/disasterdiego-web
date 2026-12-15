@@ -1,0 +1,45 @@
+/* INTRO «ÍNDICE» (16/12/2026, la v8 de la prueba). Todo va bajo .intro-ix; las reglas que tocan
+   elementos reales solo actúan mientras llevan una clase temporal de la intro (v8-*) o mientras
+   el body está en is-intro / is-revealing. */
+
+/* El nombre y el texto de apoyo de la intro actual no se usan aquí */
+.intro-ix .ld__type { display: none; }
+
+/* ---------- El índice: un fantasma por cada texto real de la home ---------- */
+.intro-ix .v8i { position: absolute; inset: 0; pointer-events: none; }
+.intro-ix .v8g { position: absolute; left: 0; top: 0; margin: 0; padding: 0; white-space: pre; transform-origin: 50% 50%; }
+.intro-ix .v8t { display: block; }
+.intro-ix .v8w { white-space: nowrap; }
+/* Letra a letra: llega desenfocada y algo baja, y se asienta (como el nombre de la intro actual) */
+.intro-ix .v8c { display: inline-block; opacity: 0; filter: blur(9px); transform: translateY(.28em) scale(1.08);
+  transition: opacity calc(.6s * var(--v8k, 1)) var(--expo) var(--d, 0s), filter calc(1s * var(--v8k, 1)) var(--expo) var(--d, 0s), transform calc(1s * var(--v8k, 1)) var(--expo) var(--d, 0s); }
+.intro-ix .v8g.is-on .v8c { opacity: 1; filter: blur(0); transform: none; }
+/* La D de la firma (y el guion de la lista): se enfoca como una lente */
+.intro-ix .v8-box { display: grid; place-items: center; width: 100%; height: 100%;
+  transition: opacity calc(.6s * var(--v8k, 1)) var(--expo), filter calc(1s * var(--v8k, 1)) var(--expo), transform calc(1s * var(--v8k, 1)) var(--expo); }
+.intro-ix .v8g:not(.is-on) .v8-box { opacity: 0; filter: blur(6px); transform: scale(.55); }
+.intro-ix .v8-dash { background: currentColor; }
+
+/* ---------- Los elementos reales esperan ocultos hasta el relevo ---------- */
+.intro-ix .v8-hold { opacity: 0 !important; transition: none !important; animation: none !important; }
+.intro-ix .v8-now { transition: none !important; animation: none !important; }
+/* Al relevo: píldoras e iconos se funden alrededor del texto, que aún es el fantasma */
+.intro-ix .v8-in { transition: opacity .34s linear !important; animation: none !important; }
+.intro-ix .v8-src, .intro-ix .v8-src * { -webkit-text-fill-color: transparent !important; }
+.intro-ix .nav__iris.v8-src { visibility: hidden !important; }
+.intro-ix .home__side a.v8-src::before { visibility: hidden !important; }
+/* Móvil: el cristal de la píldora de abajo es un ::before de la barra */
+.intro-ix .nav.v8-hb::before { opacity: 0 !important; transition: none !important; }
+.intro-ix .nav.v8-ib::before { transition: opacity .34s linear !important; }
+/* La barra aparece de golpe al abrir: sus piezas las controla la intro */
+.intro-ix.is-intro .nav { transition: none !important; }
+/* Sin el enfoque general de la interfaz: aquí cada texto llega volando a su sitio */
+.intro-ix.is-revealing :is(.nav, .social, .hud, .night, .langb, .dzbtn, .home__side, .dguide) { animation: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-ix .v8-in, .intro-ix .nav.v8-ib::before { transition-duration: .02s !important; }
+}
+
+/* 16/12/2026: sin el zoom de entrada de la vista (escalaba la home 1,025 → 1 y desplazaba hacia
+   arriba la guía y la lista justo cuando sus textos ya habían llegado) */
+.intro-ix.is-revealing .view { animation: none !important; }

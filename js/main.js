@@ -3,6 +3,7 @@ import { ticker, lerp, damp, finePointer, reduced, esc, opt } from './lib.js';
 import { initFx, fxHide } from './fx.js';
 import { runIntro } from './intro.js';
 import { runIntroNueva } from './intro2.js';
+import { run as runIntroIndice } from './intro-indice.js';
 import { sound } from './sound.js';
 import { onCursorChange, glassMap } from './cursor-mode.js';
 import { initDisaster } from './disaster2.js';
@@ -612,11 +613,13 @@ async function boot() {
   await Promise.race([document.fonts.load("400 40px 'Syne Mono'").catch(() => {}), wait(seen ? 500 : 250)]);
   // Sin cursor durante toda la carga (estropeaba la animación)
   document.body.classList.add('is-intro');
-  // 14/12/2026: vuelve la intro original (la de antes de la v3), un 35 % más rápida: dura el 65 %.
-  // ?intro=nueva enseña la rehecha de la ronda 3.
-  const INTROS = { nueva: runIntroNueva, original: runIntro };
+  // 16/12/2026: por defecto la intro «Índice» (js/intro-indice.js): la cara de puntos se monta, los
+  // textos de la home se escriben en un índice centrado, el círculo carga y se abre, y cada texto
+  // va a la vez a su sitio. ?intro=original enseña la de antes; ?intro=nueva, la de la ronda 3.
+  const INTROS = { indice: runIntroIndice, nueva: runIntroNueva, original: runIntro };
   const iq = QS3.get('intro');
-  const which = INTROS[iq] ? iq : 'original';
+  const which = INTROS[iq] ? iq : 'indice';
+  if (which === 'indice') document.body.classList.add('intro-ix');
   const t0 = performance.now();
   await INTROS[which]({
     quick: iq === 'quick' || (seen && !INTROS[iq]),
