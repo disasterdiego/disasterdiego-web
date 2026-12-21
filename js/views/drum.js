@@ -60,7 +60,7 @@ export function mountDrum(host, { index, open, items }) {
   const el = host.querySelector('#drum2'), canvas = el.querySelector('canvas'), ghost = el.querySelector('#drum-ghost');
   const gl = getGL(canvas, { antialias: true });
   if (!gl) {
-    el.innerHTML = `<div class="drum2__flat">${CONTENT.map((c, i) => `<button type="button" data-i="${i}" style="--ar:${ratioOf(c.ratio)}"><img src="${poster(c.src)}" alt=""></button>`).join('')}</div>`;
+    el.innerHTML = `<div class="drum2__flat">${CONTENT.map((c, i) => `<button type="button" data-i="${i}" style="--ar:${ratioOf(c.ratio)}"><img src="${c.poster || poster(c.src)}" alt=""></button>`).join('')}</div>`;
     const onC = e => { const b = e.target.closest('[data-i]'); if (b) open(+b.dataset.i, b); };
     el.addEventListener('click', onC);
     return { off() { el.removeEventListener('click', onC); } };
@@ -109,7 +109,7 @@ export function mountDrum(host, { index, open, items }) {
     if (sl.i < 0) return { tex: phTex(sl, k), ready: 1, ratio: ratioOf(sl.ratio), video: null, vtex: null, vok: false, ph: true };
     const c = CONTENT[sl.i];
     const t = { tex: blank, ready: 0, ratio: ratioOf(c.ratio), video: null, vtex: null, vok: false };
-    loadImage(poster(c.src)).then(img => { if (alive) queueUpload(() => { if (!alive) return; t.tex = texture(gl, img, { mips: true }); t.ready = 1; }); }).catch(() => {});
+    loadImage(c.poster || poster(c.src)).then(img => { if (alive) queueUpload(() => { if (!alive) return; t.tex = texture(gl, img, { mips: true }); t.ready = 1; }); }).catch(() => {});
     if (isVideo(c.src)) {
       const v = document.createElement('video');
       v.crossOrigin = 'anonymous'; v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'none'; v.src = c.src;

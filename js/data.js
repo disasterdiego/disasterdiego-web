@@ -434,5 +434,23 @@ addDict({
 
 advertising.forEach(p => { p.world = 'advertising'; });
 
+// 21/12/2026 · Fragmentos de los cases para el cilindro de Content (dos por case, sobre todo de
+// las partes finales). Solo salen en el cilindro y llevan al inicio de su case
+export const CASE_CLIPS = [
+  { src: `${MOV}/14b_loop_spot.mp4`, ratio: '16/9', link: 'monidero', poster: 'assets/media/content/cases/14b_loop_spot.jpg' },
+  { src: `${DFV}/05_logo_3d.mp4`, ratio: '16/9', link: 'doritos-f1' },
+  { src: `${AVV}/09b_kit_marcos.mp4`, ratio: '16/9', link: 'cheetos-avengers' },
+  { src: `${M3V}/03_transicion.mp4`, ratio: '16/9', link: 'mcd-3am' },
+  { src: `${JMV}/08_tienda.mp4`, ratio: '16/9', link: 'jmm' },
+  { src: `${CCV}/10_logo_tour.mp4`, ratio: '16/9', link: 'cdec-tour', poster: 'assets/media/content/cases/10_logo_tour.jpg' },
+  { src: `${DPV}/07_cierre.mp4`, ratio: '12/5', link: 'dia-del-padre', poster: 'assets/media/content/cases/07_cierre.jpg' },
+  { src: `${MOV}/09_camion_construccion.mp4`, ratio: '16/9', link: 'monidero', poster: 'assets/media/content/cases/09_camion_construccion.jpg' },
+  { src: `${DFV}/06b_coche_de_caras.mp4`, ratio: '16/9', link: 'doritos-f1' },
+  { src: `${AVV}/08a_iframe_desmontado_villano_verde.mp4`, ratio: '4/5', link: 'cheetos-avengers' },
+  { src: `${M3V}/06_manecilla.mp4`, ratio: '1/1', link: 'mcd-3am' },
+  { src: `${JMV}/07_caja.mp4`, ratio: '16/9', link: 'jmm', poster: 'assets/media/content/cases/07_caja.jpg' },
+  { src: `${CCV}/03b_matchcut_diego.mp4`, ratio: '4/5', link: 'cdec-tour' },
+].map(c => { const pr = advertising.find(p => p.id === c.link); return { ...c, title: `Case · ${pr.title}` }; });
+
 export const PROJECTS = { advertising };
 export const findProject = id => advertising.find(p => p.id === id);

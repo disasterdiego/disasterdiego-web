@@ -5,7 +5,7 @@
 //   a su ritmo. Pasar por encima agranda la pieza y la reproduce; clic, en grande.
 // En ninguna se recorta una pieza ni se separa el color.
 // OJO: likes y comentarios se guardan solo en el navegador de quien los deja.
-import { CONTENT as ALL, CONTENT_GROUPS } from '../data.js';
+import { CONTENT as ALL, CONTENT_GROUPS, CASE_CLIPS } from '../data.js';
 import { setCursorLabel, setBarSlot } from '../main.js';
 import { createIndex } from '../index-list.js';
 import { openLightbox, closeLightbox } from '../lightbox.js';
@@ -28,6 +28,14 @@ const CONTENT = GROUPS
   .sort((a, b) => a.p - b.p).map(o => ALL[o.ci]);
 const GROUP_OF = CONTENT.map(c => GROUPS.findIndex(g => g.id === (c.group || '')));
 const MEMBERS = GROUPS.map((_, gi) => CONTENT.map((_, i) => (GROUP_OF[i] === gi ? i : -1)).filter(i => i >= 0));
+// 21/12/2026 · En el cilindro, además, fragmentos de los cases repartidos entre el contenido (para
+// que quepa una cuarta fila sin repetir piezas). Al tocarlos se va al inicio de su case
+const DRUM = [
+  ...CONTENT.map((c, k) => ({ c, p: (k + .5) / CONTENT.length })),
+  ...CASE_CLIPS.map((c, k) => ({ c, p: (k + .25) / CASE_CLIPS.length })),
+].sort((a, b) => a.p - b.p).map(o => o.c);
+const D2C = DRUM.map(c => CONTENT.indexOf(c));
+const MEMBERS_D = MEMBERS.map(list => list.map(i => DRUM.indexOf(CONTENT[i])));
 const mmss = s => `${pad(Math.floor(s / 60))}:${pad(Math.floor(s % 60))}`;
 
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 4.6 13.4A4.6 4.6 0 0 1 12 6.9a4.6 4.6 0 0 1 7.4 6.5z"/></svg>';
@@ -58,7 +66,7 @@ export function mountContent(root) {
   let api = null, mode = '';
   // Índice por grupos: pasar por uno señala todos sus vídeos; elegirlo entra en el feed por el primero
   const groupIndex = createIndex(root, GROUPS.map(g => ({ title: L(g, 'title') })), {
-    onEnter: g => api?.enter?.(MEMBERS[g]),
+    onEnter: g => api?.enter?.(mode === 'drum' ? MEMBERS_D[g] : MEMBERS[g]),
     onLeave: () => api?.leave?.(),
     onPick: g => (mode === 'drum' ? show('feed', MEMBERS[g][0]) : api?.pick?.(MEMBERS[g])),
   });
@@ -72,7 +80,8 @@ export function mountContent(root) {
     root.dataset.mode = m;
     if (m === 'drum') {
       setBarSlot('');
-      api = mountDrum(stage, { index, open: i => show('feed', i), items: CONTENT });
+      const dIndex = { setActive: i => index.setActive(i < 0 || D2C[i] < 0 ? -1 : D2C[i]) };
+      api = mountDrum(stage, { index: dIndex, open: i => (D2C[i] < 0 ? (location.hash = `#/p/${DRUM[i].link}`) : show('feed', D2C[i])), items: DRUM });
     } else {
       const slot = setBarSlot(`<button type="button" class="bar__back" id="c-back" data-cursor-ui>← ${tr('Cilindro', 'Cylinder')}</button>`);
       slot.querySelector('#c-back').addEventListener('click', () => show('drum'));

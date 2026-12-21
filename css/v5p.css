@@ -297,3 +297,13 @@ body.layer-open .nav__slot { display: none; }
 :root body.cursor-label .cursor, :root .has-cursor.cursor-label .cursor { border-radius: 11px !important; }
 /* Sin WebGL (móvil), el vídeo con play enseña su primer fotograma antes de darle */
 .view--project .m--gate.is-dom.is-loaded > video { opacity: 1 !important; }
+
+/* 21/12/2026 · Hover de la marca: la D y «disasterdiego» se ponen en negrita (trazo, sin mover el
+   ancho) y el círculo crece un poco, para que se vea que lleva a la home. Sustituye al giro de la D */
+.nav__brand .nav__iris { transition: background-color .3s, transform .5s var(--expo) !important; }
+.nav__brand .nav__iris b, .nav__brand > span { transition: -webkit-text-stroke-width .25s, text-shadow .25s, transform .6s var(--expo); -webkit-text-stroke: 0 currentColor; }
+@media (hover: hover) {
+  :root .nav__brand:hover .nav__iris { transform: scale(1.12) !important; }
+  .nav__brand:hover .nav__iris b { transform: none; -webkit-text-stroke: .9px currentColor; }
+  .nav__brand:hover > span { -webkit-text-stroke: .55px currentColor; text-shadow: .2px 0 currentColor; }
+}
