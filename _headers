@@ -26,6 +26,18 @@
 /embed/*
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob: data: mediastream:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'
 
+# ANALÍTICA PROPIA (21/12/2026). El panel (/panel/) es privado: con clave, fuera de los buscadores y
+# sin poder meterse dentro de otra web. Solo carga lo suyo, las fuentes de Google y, en el mapa de
+# calor, la propia web en un marco. Las funciones (/api/*) no se guardan en caché.
+/panel/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+
+/api/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+
 # Un solo dominio: la dirección interna de Cloudflare (*.pages.dev) no sale en buscadores. La web,
 # además, manda a quien entre por ahí a https://disasterdiego.com (js/dominio.js)
 https://:project.pages.dev/*

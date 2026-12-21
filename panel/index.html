@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f3f2ee">
+  <title>Panel — disasterdiego</title>
+  <link rel="icon" href="/assets/id/favicon-32.png?v=2" type="image/png" sizes="32x32">
+  <link rel="icon" href="/assets/id/favicon.svg?v=2" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="panel.css?v=1">
+</head>
+<body>
+  <!-- PANEL (21/12/2026): las analíticas propias de la web (js/stats.js → /api/e → D1 → /api/stats) -->
+  <header class="top">
+    <a class="brand" href="/" title="Ir a la web"><i>D</i><span>disasterdiego <em>/ panel</em></span></a>
+    <div class="live" id="live"><b></b><span id="live-n">—</span></div>
+    <nav class="range" id="range" aria-label="Periodo">
+      <button type="button" data-r="day">Hoy</button>
+      <button type="button" data-r="7" class="is-on">7 días</button>
+      <button type="button" data-r="30">30 días</button>
+      <button type="button" data-r="365">Todo</button>
+    </nav>
+    <div class="sync">
+      <button type="button" class="auto is-on" id="auto" aria-pressed="true" title="Actualizar sola cada 10 s"><i></i>En vivo</button>
+      <button type="button" class="refresh" id="refresh" title="Actualizar ahora"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg></button>
+      <small id="ago"></small>
+    </div>
+  </header>
+
+  <main id="app" hidden>
+    <section class="kpis" id="kpis"></section>
+
+    <section class="grid g2">
+      <article class="card wide"><h2>Visitas <small>por día · hora de Madrid</small></h2><div class="chart" id="days"></div></article>
+      <article class="card"><h2>Ahora mismo</h2><ul class="now" id="now"></ul></article>
+    </section>
+
+    <section class="grid g3">
+      <article class="card"><h2>Desde dónde <small>países</small></h2><ol class="bars" id="countries"></ol></article>
+      <article class="card"><h2>Ciudades</h2><ol class="bars" id="cities"></ol></article>
+      <article class="card"><h2>De dónde llegan</h2><ol class="bars" id="refs"></ol></article>
+    </section>
+
+    <section class="grid g2">
+      <article class="card wide"><h2>Qué miran <small>vistas · personas · tiempo medio · hasta dónde bajan</small></h2><div class="table" id="pages"></div></article>
+      <article class="card"><h2>Cuándo <small>día y hora</small></h2><div class="week" id="week"></div></article>
+    </section>
+
+    <section class="grid g3">
+      <article class="card"><h2>Te escriben o te buscan <small>salidas</small></h2><ol class="bars" id="outs"></ol></article>
+      <article class="card"><h2>Lo que más tocan</h2><ol class="bars" id="clicks"></ol></article>
+      <article class="card"><h2>Vídeos con sonido</h2><ol class="bars" id="videos"></ol></article>
+    </section>
+
+    <section class="grid g4">
+      <article class="card"><h2>Dispositivo</h2><div class="donut" id="devs"></div></article>
+      <article class="card"><h2>Navegador</h2><ol class="bars" id="brs"></ol></article>
+      <article class="card"><h2>Idioma</h2><ol class="bars" id="langs"></ol></article>
+      <article class="card"><h2>Red <small>empresa u operadora</small></h2><ol class="bars" id="orgs"></ol></article>
+    </section>
+
+    <section class="card heat">
+      <h2>Mapa de calor <small>dónde clican</small></h2>
+      <div class="heat__bar">
+        <select id="heat-route" aria-label="Página"></select>
+        <div class="seg" id="heat-dev"><button type="button" data-d="d" class="is-on">Ordenador</button><button type="button" data-d="m">Móvil</button></div>
+        <small id="heat-n"></small>
+      </div>
+      <div class="heat__stage" id="heat-stage"><iframe id="heat-frame" title="Vista de la página" tabindex="-1"></iframe><canvas id="heat-cv"></canvas></div>
+    </section>
+
+    <section class="card">
+      <h2>Últimas visitas <small>cada una con su recorrido</small></h2>
+      <ul class="visits" id="visits"></ul>
+    </section>
+  </main>
+
+  <section class="gate" id="gate" hidden>
+    <form id="login" autocomplete="on">
+      <i class="gate__d">D</i>
+      <h1>Panel</h1>
+      <p id="gate-msg">Escribe la clave del panel.</p>
+      <input type="text" name="username" value="disasterdiego" autocomplete="username" hidden>
+      <input type="password" id="key" name="password" autocomplete="current-password" placeholder="Clave" required>
+      <button type="submit">Entrar</button>
+    </form>
+  </section>
+
+  <script type="module" src="panel.js?v=1"></script>
+</body>
+</html>
