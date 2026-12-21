@@ -177,9 +177,10 @@ export function createBend(view, { boxes = [] } = {}) {
       const vd = it.vid;
       // El vídeo sustituye a su portada cuando ya enseña algo (muchos empiezan en negro)
       if (vd && it.tex && !it.lit && !vd.paused && vd.readyState >= 2 && (it.lit = lit(vd, dt, it))) it.box.classList.add('is-lit');
-      if (vd && it.vtex && !vd.paused && vd.readyState >= 2 && !it.vbad && (it.lit || !it.tex)) {
+      // 21/12/2026: parado (vídeos con play) se queda el último fotograma; los de play enseñan el primero
+      if (vd && it.vtex && (!vd.paused || it.vok || 'gate' in vd.dataset) && vd.readyState >= 2 && !it.vbad && (it.lit || !it.tex)) {
         gl.bindTexture(gl.TEXTURE_2D, it.vtex);
-        if (upload || !it.vok) {
+        if ((upload && !vd.paused) || !it.vok) {
           try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, vd); it.vok = true; }
           catch { it.vbad = true; it.vok = false; if (!it.tex) { it.gl = false; it.box.classList.remove('is-gl'); } }
         }

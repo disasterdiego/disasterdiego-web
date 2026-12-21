@@ -35,8 +35,9 @@ export function openProject(i, from = null, k = 0, rot = 0) {
 }
 
 export function mountDesign(root) {
-  let mode = 'tunel';
-  try { const m = sessionStorage.getItem('dd-design3'); if (['arco', 'tunel'].includes(m)) mode = m; } catch {}
+  // 21/12/2026: se empieza en Arco (antes Túnel). Clave nueva para que no pese lo elegido antes
+  let mode = 'arco';
+  try { const m = sessionStorage.getItem('dd-design4'); if (['arco', 'tunel'].includes(m)) mode = m; } catch {}
   root.innerHTML = '<div class="dstage" id="dstage"></div>';
   const slot = setBarSlot(`
     <div class="switch" role="group" aria-label="${tr('Vista', 'View')}">
@@ -60,7 +61,7 @@ export function mountDesign(root) {
   let shown = false;
   const show = m => {
     mode = m;
-    try { sessionStorage.setItem('dd-design3', m); } catch {}
+    try { sessionStorage.setItem('dd-design4', m); } catch {}
     buttons.forEach(b => { b.classList.toggle('is-active', b.dataset.mode === m); b.setAttribute('aria-pressed', b.dataset.mode === m); });
     playIcon(buttons.find(b => b.dataset.mode === m), shown ? 0 : 650);
     shown = true;

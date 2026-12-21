@@ -62,10 +62,10 @@ const advertising = [
   {
     id: 'monidero', title: "MONIDERO", headerTitle: "MONIDERO<br>MONOPOLY X MCD", cat: "Art Direction", date: "AUG 2026", // CONFIRMAR fecha
     cover: `${MO}/00_portada_v2.webp`, logo: MCD, // la de siempre, sin textos ni logos
-    desc1: "Si es dinero, merece un monedero.",
-    desc2: "Este año, las etiquetas de Monopoly en McDonald’s eran dinero. Les dimos un sitio donde guardarlas.",
-    info1: "Este año, cada etiqueta de Monopoly en McDonald’s era dinero dentro del juego: los Moni. Y el dinero no se lleva suelto en el bolsillo de atrás.",
-    info2: "Hicimos el sitio donde guardarlo: un monedero con It’s Lava. Monedero + Moni: Monidero. Salió por drops, como una colección de moda.",
+    desc1: "Un monedero real, para el dinero ficticio de Monopoly.",
+    desc2: "Cuando estrenas algo, lo primero que haces es quitarle la etiqueta. Este se lleva con la etiqueta por dentro.",
+    info1: "Este año, las etiquetas de Monopoly en McDonald’s se convirtieron en Moni, la moneda del juego. Y para que no acabaran perdidas en cualquier bolsillo, les dimos un lugar propio.",
+    info2: "Junto a It’s Lava creamos el Monidero: un monedero pensado para guardar Moni y lanzado en drops, como una auténtica colección de moda.",
     role: "CREATIVE ART DIRECTION · MOTION", client: "MCDONALD’S ESPAÑA · MONOPOLY // TBWA\\ESPAÑA",
     hero: media(`${MOV}/01_spot.mp4`, { ratio: '16/9', sound: true }),
     blocks: [
@@ -82,33 +82,32 @@ const advertising = [
         media('assets/media/varios/4.webp'),
       ]),
       heading('CAMIÓN MONIDERO'),
-      text("Lo paseamos por Serrano y las calles más ricas de Madrid.",
-        "Para hablar de dinero a los que más saben de dinero."),
+      text("Lo paseamos en camión por Serrano: el objeto más pequeño en la calle más grande del lujo.",
+        "Ningún escaparate tenía nada tan mono."),
       media(`${MOV}/09_camion_construccion.mp4`, { ratio: '16/9' }),
       media(`${MO}/10_camion_calle.webp`, { ratio: '16/9' }),
       media(`${MOV}/11_reel_camion.mp4`, { ratio: '9/16', width: '34%', sound: true }),
       grid(2, '1/1.03', [media(`${MO}/12a_camion_cenital.webp`), media(`${MO}/12b_camion_rueda.webp`)]),
       heading("LA CAMPAÑA DE MONOPOLY"),
-      text("El Monidero nace de la campaña de Monopoly de este año: cada etiqueta, dinero dentro del juego.",
-        "Aquí, el spot: el origen de todo y la razón de que hiciera falta un monedero."),
+      text("El Monidero cabía en una mano y la campaña, en este spot."),
       media(`${MOV}/13_spot_monopoly.mp4`, { ratio: '16/9', sound: true, label: 'Spot principal // Monopoly Moni' }),
       grid(3, '16/9', ['14a_loop_spot', '14b_loop_spot', '14c_loop_spot'].map(n => media(`${MOV}/${n}.mp4`))),
     ],
     foot1: "Dirección de arte y motion del objeto y de su lanzamiento, con los equipos de McDonald’s e It’s Lava.",
-    foot2: "Una idea tan pequeña como las etiquetas que guarda.",
+    foot2: "Nunca un objeto tan pequeño ocupó tanto espacio.",
   },
   {
     id: 'doritos-f1', title: "DORITOS X F1", headerTitle: "DORITOS<br>X F1", cat: "Digital Activation", date: "MAY 2026",
     cover: `${DF}/00_portada_v2.webp`, logo: 'assets/logos/logo_doritos_f1.png',
-    desc1: "Por primera vez, el público contra la parrilla de la F1.",
-    desc2: "Crunch & Launch: el crujido de Doritos contra el ruido de los motores, decibelio a decibelio.",
+    desc1: "Por primera vez, la grada también salió a la pista.",
+    desc2: "Crunch & Launch: dos sonidos que reconoces con los ojos cerrados, en la misma carrera.",
     info1: "Por primera vez en la historia, el público podía competir contra la parrilla de la Fórmula 1. ¿Con qué? Con lo más icónico de cada mundo: el ruido del motor y el crujido de un Dorito.",
     info2: "Equiparamos los decibelios. Una experiencia digital, con software propio, sumaba cada crujido en una sola carrera: todos nuestros usuarios contra todas las parrillas de la F1.",
     role: "CREATIVE ART DIRECTION · UI · MOTION", client: "DORITOS · PEPSICO // TBWA\\ESPAÑA",
     hero: media(`${DFV}/01_intro.mp4`, { ratio: '16/9' }),
     blocks: [
       grid(3, '5/7', ['02a_cartel_semaforo', '02b_cartel_dorito', '02c_cartel_coche'].map(n => media(`${DFV}/${n}.mp4`))),
-      media(`${DFV}/03_case.mp4`, { ratio: '16/9', sound: true }),
+      media(`${DFV}/03_case.mp4`, { ratio: '16/9', gate: 'CASE INTERNO - DEMO' }), // 21/12/2026: no arranca solo
       grid(2, '16/9', ['04a_mecanica', '04b_coche_elementos', '04c_tunel', '04d_parrilla'].map(n => media(`${DFV}/${n}.mp4`))),
       media(`${DFV}/05_logo_3d.mp4`, { ratio: '16/9' }),
       grid(2, '16/9', ['06a_mapa_espana_europa', '06b_coche_de_caras', '06c_madrid_p20_p1', '06d_cinco_relieves'].map(n => media(`${DFV}/${n}.mp4`))),
@@ -123,7 +122,7 @@ const advertising = [
   {
     id: 'cheetos-avengers', title: "CHEETOS X AVENGERS", headerTitle: "CHEETOS X<br>AVENGERS", cat: "Brand Activation", date: "OCT 2026",
     cover: `${AV}/00_portada_v2.webp`, logo: `assets/logos/logo_cheetos_x_avengers.svg`,
-    desc1: "Tu bolsa es la máscara.",
+    desc1: "Abre la bolsa. Cambia de cara.",
     desc2: "Héroe o villano: con Avengers: Doomsday, cada bolsa de Cheetos te convertía en el que tú eligieras.",
     info1: "Todo el mundo ha querido siempre pertenecer a uno de los dos bandos. Y al de los villanos, más de los que pensamos.",
     info2: "Con la nueva colaboración retamos a los fans a transformarse, con su bolsa, en el héroe o el villano que quisieran. De verdad: con un software creado solo para eso.",
@@ -146,10 +145,10 @@ const advertising = [
   {
     id: 'mcd-3am', title: "MCDONALD’S 3 A.M.", headerTitle: "MCDONALD’S<br>3 A.M.", cat: "Film & Print", date: "VERANO 2026", // CONFIRMAR fecha (la ficha dice 2026)
     cover: `${M3}/00_portada_v2.webp`, logo: MCD,
-    desc1: "La hora de cierre siempre estuvo en el logo.",
-    desc2: "McDonald’s abre hasta las 3 de la madrugada. Lo contamos girando la M noventa grados.",
-    info1: "McDonald’s ampliaba su horario hasta las tres de la madrugada. Había que contarlo sin que pareciera un cartel de horarios, y que se leyera de noche y desde el coche.",
-    info2: "La respuesta llevaba toda la vida a la vista: la M. Girada noventa grados, es un 3. No añadimos nada, solo cambiamos el punto de vista.",
+    desc1: "Todo depende del ángulo.",
+    desc2: "A las tres de la madrugada todo se ve distinto.",
+    info1: "McDonald’s alargaba su horario hasta las tres de la madrugada. Había que contarlo sin que pareciera un cartel de horarios, y que se leyera de noche y desde el coche.",
+    info2: "La respuesta llevaba décadas iluminada en la carretera: la M. Girada noventa grados, es un 3. No añadimos nada, solo cambiamos el punto de vista.",
     role: "CREATIVE ART DIRECTION", client: "MCDONALD’S ESPAÑA // TBWA\\ESPAÑA",
     // 15/12/2026: aviso discreto al pie del bloque de datos (lo pidió Diego)
     note: "Proyecto propio, no oficial.", note_en: "Self-initiated project, not official.",
@@ -166,7 +165,7 @@ const advertising = [
       media(`${M3}/07_board.webp`, { ratio: '8/5' }),
     ],
     foot1: "Un spot y una serie de prints en horizontal, pensados para leerse de noche y desde el coche.",
-    foot2: "La M ya lo decía: a las tres, abierto.",
+    foot2: "Un cuarto de vuelta, para poder pedirse un cuarto de libra.",
   },
   {
     id: 'jmm', title: "NUEVO TROFEO JMM", headerTitle: "NUEVO TROFEO<br>JMM", cat: "Product Design", date: "OCT 2025", // CONFIRMAR fecha
@@ -207,7 +206,7 @@ const advertising = [
       media('assets/media/cdec/04_pegatina_animada.webp', { ratio: '1920/944', bare: true }), // sin f_auto: es un webp animado con transparencia
       grid(2, '16/9', ['05a_grafica_pol', '05b_grafica_pedro'].map(n => media(`${CC}/${n}.webp`))),
       grid(2, '2400/1424', ['06a_grafica_naranja', '06b_grafica_gris'].map(n => media(`${CC}/${n}.webp`))),
-      media(`${CCV}/07_case.mp4`, { ratio: '16/9', sound: true }),
+      media(`${CCV}/07_case.mp4`, { ratio: '16/9', gate: true }), // 21/12/2026: con play y pausa
       grid(2, '16/9', ['08a_case_referente', '08b_case_megafono', '08c_case_quien_mejor', '08d_case_ninguna_sonar', '08e_case_para_para', '08f_case_ellxs'].map(n => media(`${CCV}/${n}.mp4`))),
       media(`${CCV}/09_concepto.mp4`, { ratio: '16/9' }),
       media(`${CCV}/10_logo_tour.mp4`, { ratio: '16/9' }),
@@ -253,7 +252,7 @@ const MONI_V = 'assets/media/monidero/monidero_reel.mp4';
 export const DESIGN = [
   { title: "disasterIDego", tag: "Identidad", tag_en: "Identity", desc: "Self identity explorations. Quizá el yo nunca fue algo que encontrar, sino algo que seguir rediseñando.", desc_en: "Self identity explorations. Maybe the self was never something to find, only something to keep redesigning.", tools: ["Photoshop", "After Effects", "IA generativa"], slides: ['assets/design/01_disasteridego/01_18209950984340491.mp4', 'assets/design/01_disasteridego/02_18084216089148081.jpg', 'assets/design/01_disasteridego/03_17967431211088092.mp4', 'assets/design/01_disasteridego/04_18267870397295291.jpg', 'assets/design/01_disasteridego/05_18136496125564258.mp4', 'assets/design/01_disasteridego/06_17917789827184114.mp4', 'assets/design/01_disasteridego/07_18107991721751717.mp4', 'assets/design/01_disasteridego/08_18112687372916240.mp4', 'assets/design/01_disasteridego/09_18086714582630531.jpg'] },
   { title: "Trofeo JMM", tag: "Producto", tag_en: "Product", desc: "¿Qué le das a un niño para que deje de llorar? Nuestra propuesta para el trofeo al talento joven del c de c: un premio convertido en juguete.", desc_en: "What do you give a kid to stop them crying? Our proposal for the c de c young-talent trophy: an award turned into a toy.", tools: ["3D", "Photoshop", "After Effects"] /* por confirmar */, slides: ['01_estanteria.jpg', '02_caja_360.mp4', '03_titular.jpg', '04_bocetos.mp4', '05_tele.mp4', '06_instrucciones.jpg', '07_nino.jpg', '08_dont_play_with_us.jpg', '09_blister.jpg'].map(f => `assets/design/02_jmm/${f}`) /* 14/12/2026: las piezas reales del post, en su orden (antes, capturas de Instagram) */ },
-  { title: "FEROX", tag: "Branding", tag_en: "Branding", desc: "Stay unseen. Una marca de pasamontañas inventada de cero en 72 horas.", desc_en: "Stay unseen. A balaclava brand invented from scratch in 72 hours.", tools: ["IA generativa", "After Effects", "Photoshop", "3D"], slides: ['assets/design/03_ferox/01_17848756680536029.jpg', 'assets/design/03_ferox/02_17854992768537127.jpg', 'assets/design/03_ferox/03_17866620954452371.mp4', 'assets/design/03_ferox/04_17914993416064194.jpg', 'assets/design/03_ferox/05_18106065511508612.jpg', 'assets/design/03_ferox/06_18072583241331037.jpg', 'assets/design/03_ferox/07_17925417849113298.jpg', 'assets/design/03_ferox/08_18052520171560342.mp4', 'assets/design/03_ferox/09_17856952746529867.jpg', 'assets/design/03_ferox/10_17978231975875164.mp4', 'assets/design/03_ferox/11_18052539233531986.jpg', 'assets/design/03_ferox/12_18282126493302789.jpg'] },
+  { title: "FEROX", tag: "Branding", tag_en: "Branding", desc: "Stay unseen. Una marca reconocible, para ir de incógnito: pasamontañas inventados de cero en 72 horas.", desc_en: "Stay unseen. A recognisable brand, for going incognito: balaclavas invented from scratch in 72 hours.", tools: ["IA generativa", "After Effects", "Photoshop", "3D"], slides: ['assets/design/03_ferox/01_17848756680536029.jpg', 'assets/design/03_ferox/02_17854992768537127.jpg', 'assets/design/03_ferox/03_17866620954452371.mp4', 'assets/design/03_ferox/04_17914993416064194.jpg', 'assets/design/03_ferox/05_18106065511508612.jpg', 'assets/design/03_ferox/06_18072583241331037.jpg', 'assets/design/03_ferox/07_17925417849113298.jpg', 'assets/design/03_ferox/08_18052520171560342.mp4', 'assets/design/03_ferox/09_17856952746529867.jpg', 'assets/design/03_ferox/10_17978231975875164.mp4', 'assets/design/03_ferox/11_18052539233531986.jpg', 'assets/design/03_ferox/12_18282126493302789.jpg'] },
   { title: "Píxel a píxel", tag: "Identidad", tag_en: "Identity", desc: "La serie sigue en 2026: la vena, la cabeza en 3D y el cubo iluminado.", desc_en: "The series goes on in 2026: the vein, the 3D head and the lit cube.", tools: ["Photoshop", "After Effects", "3D", "IA generativa"] /* por confirmar */, slides: ['assets/design/04_disasteridego-2026/01_18117065125627854.mp4', 'assets/design/04_disasteridego-2026/02_17899758897467187.mp4', 'assets/design/04_disasteridego-2026/03_18013945412858991.mp4', 'assets/design/04_disasteridego-2026/04_18254341939305719.mp4', 'assets/design/04_disasteridego-2026/05_17894079966432038.mp4', 'assets/design/04_disasteridego-2026/06_17913204597552832.mp4', 'assets/design/04_disasteridego-2026/07_18075122720690467.jpg', 'assets/design/04_disasteridego-2026/08_18044165078434165.jpg', 'assets/design/04_disasteridego-2026/09_02.webp', 'assets/design/04_disasteridego-2026/10_02.mp4'] },
   { title: "AI Explorations", tag: "IA", tag_en: "AI", desc: "Sin actores ni cámaras: solo visión y tecnología. Vídeo y pósters hechos con IA.", desc_en: "No actors, no cameras: just vision and technology. Video and posters made with AI.", tools: ["IA generativa"], slides: ['assets/design/05_ai-explorations/01_18513774970045008.mp4', 'assets/design/05_ai-explorations/02_17885655594312398.jpg', 'assets/design/05_ai-explorations/03_17910085155049126.jpg', 'assets/design/05_ai-explorations/04_17937383150995964.jpg', 'assets/design/05_ai-explorations/05_17984015462696715.jpg', 'assets/design/05_ai-explorations/06_18061078373248681.jpg', 'assets/design/05_ai-explorations/07_18071287064480804.jpg', 'assets/design/05_ai-explorations/08_18073708462769085.jpg', 'assets/design/05_ai-explorations/09_18097354486584448.jpg', 'assets/design/05_ai-explorations/10_18120399175467523.jpg', 'assets/design/05_ai-explorations/11_18148937902386976.jpg', 'assets/design/05_ai-explorations/12_18321390478224771.jpg', 'assets/design/05_ai-explorations/13_18514668196012142.jpg'] },
   { title: "Indalo", tag: "3D", tag_en: "3D", desc: "Almería a través de la forma, la textura y el símbolo: un Indalo en arcilla digital.", desc_en: "Almería through form, texture and symbol: an Indalo in digital clay.", tools: ["ZBrush", "Blender", "Substance Painter", "IA generativa"], slides: ['assets/design/06_indalo/01_18034145831393863.mp4', 'assets/design/06_indalo/02_18070583482959770.jpg', 'assets/design/06_indalo/03_18092384758617646.mp4', 'assets/design/06_indalo/04_18129465796439171.mp4', 'assets/design/06_indalo/05_18047041343627350.mp4', 'assets/design/06_indalo/06_17863863537421085.jpg', 'assets/design/06_indalo/07_18010575176761982.mp4'] },
@@ -306,8 +305,9 @@ export const CONTENT = [
 // ABOUT: las marcas salen de tu portfolio; bio, recorrido y premios están POR RELLENAR.
 export const ABOUT = {
   // About · copy creativo (14/12/2026), tercera persona de agencia
-  bio: "Entre el Diego que es y el que le gustaría ser solo hay un disaster. De ahí sale Disasterdiego, la firma de Diego González, director de arte creativo en TBWA\\ESPAÑA, donde trabaja para McDonald’s, PepsiCo, Netflix, Disney y F1. Lo suyo es llevar una idea de la cabeza al píxel sin que se pierda nada por el camino. Casi nada: lo que se pierde se llama disaster. Fuera de la agencia hace lo mismo con ideas propias, retos y proyectos entre amigos.",
-  bio_en: "Between the Diego he is and the Diego he’d like to be, there’s only one disaster. That’s where Disasterdiego comes from: the signature of Diego González, creative art director at TBWA\\ESPAÑA, working on McDonald’s, PepsiCo, Netflix, Disney and F1. His thing is taking an idea from head to pixel without losing anything on the way. Almost anything: what gets lost is called the disaster. Outside the agency he does the same with ideas of his own, challenges and projects among friends.",
+  // 21/12/2026: texto nuevo de Diego, en primera persona. La primera frase es el titular; \n\n separa párrafos
+  bio: "Creative Art Director, aunque a menudo es la curiosidad la que me dirige a mí. Así empezó todo: de tanto mirar empecé a probar, y de tanto probar, a insistir, hasta que aquello dejó de ser una afición y pasó a ser mi profesión.\n\nLo que busco sigue siendo lo mismo: ideas que quepan en una frase e imágenes que no necesiten ninguna. Las llevo hasta el final, en el formato que sea, y si no hay oportunidad, la busco.",
+  bio_en: "Creative Art Director, though it’s often curiosity that directs me. That’s how it all started: from so much looking I started trying, and from so much trying, insisting, until it stopped being a hobby and became my profession.\n\nWhat I look for is still the same: ideas that fit in a sentence and images that don’t need one. I take them all the way, in whatever format, and if there’s no opportunity, I go looking for it.",
   brands: ["McDonald's", 'Monopoly', 'Doritos', 'PepsiCo', 'Pepsi', 'Formula 1', 'Cheetos', 'Marvel Studios', 'Dragon Ball', 'Netflix', 'Club de Creativos'],
   // Logos (14/12/2026, 4.ª ronda): todos en silueta de un solo color, como un vector en positivo
   // (o en línea, si el logo es de contorno), sacados de sus originales y guardados en la web.
@@ -371,26 +371,26 @@ addDict({
 
 // Advertising · los siete casos (copy creativo, entrega del 14/12/2026). La clave es el español exacto de arriba.
 addDict({
-  "Si es dinero, merece un monedero.": "If it’s money, it deserves a wallet.",
-  "Este año, las etiquetas de Monopoly en McDonald’s eran dinero. Les dimos un sitio donde guardarlas.": "This year, the Monopoly stickers at McDonald’s were money. We gave them somewhere to live.",
-  "Este año, cada etiqueta de Monopoly en McDonald’s era dinero dentro del juego: los Moni. Y el dinero no se lleva suelto en el bolsillo de atrás.": "This year, every Monopoly sticker at McDonald’s was money inside the game: Moni. And money doesn’t go loose in your back pocket.",
-  "Hicimos el sitio donde guardarlo: un monedero con It’s Lava. Monedero + Moni: Monidero. Salió por drops, como una colección de moda.": "We made the place to keep it: a wallet with It’s Lava. Monedero + Moni: Monidero. It dropped like a fashion collection.",
+  "Un monedero real, para el dinero ficticio de Monopoly.": "A real wallet, for Monopoly’s make-believe money.",
+  "Cuando estrenas algo, lo primero que haces es quitarle la etiqueta. Este se lleva con la etiqueta por dentro.": "When you get something new, the first thing you do is take the tag off. This one keeps its tags inside.",
+  "Este año, las etiquetas de Monopoly en McDonald’s se convirtieron en Moni, la moneda del juego. Y para que no acabaran perdidas en cualquier bolsillo, les dimos un lugar propio.": "This year, the Monopoly stickers at McDonald’s became Moni, the game’s currency. And so they wouldn’t end up lost in some pocket, we gave them a place of their own.",
+  "Junto a It’s Lava creamos el Monidero: un monedero pensado para guardar Moni y lanzado en drops, como una auténtica colección de moda.": "Together with It’s Lava we created the Monidero: a wallet made to keep Moni, released in drops like a real fashion collection.",
   "Dirección de arte y motion del objeto y de su lanzamiento, con los equipos de McDonald’s e It’s Lava.": "Art direction and motion for the object and its launch, with the McDonald’s and It’s Lava teams.",
-  "Una idea tan pequeña como las etiquetas que guarda.": "An idea as small as the stickers it holds.",
-  "Por primera vez, el público contra la parrilla de la F1.": "For the first time, the fans against the F1 grid.",
-  "Crunch & Launch: el crujido de Doritos contra el ruido de los motores, decibelio a decibelio.": "Crunch & Launch: the Doritos crunch against the roar of the engines, decibel for decibel.",
+  "Nunca un objeto tan pequeño ocupó tanto espacio.": "Never has such a small object taken up so much space.",
+  "Por primera vez, la grada también salió a la pista.": "For the first time, the stands took to the track too.",
+  "Crunch & Launch: dos sonidos que reconoces con los ojos cerrados, en la misma carrera.": "Crunch & Launch: two sounds you’d know with your eyes closed, in the same race.",
   "Por primera vez en la historia, el público podía competir contra la parrilla de la Fórmula 1. ¿Con qué? Con lo más icónico de cada mundo: el ruido del motor y el crujido de un Dorito.": "For the first time ever, the public could race the Formula 1 grid. With what? The most iconic thing in each world: the roar of the engine and the crunch of a Dorito.",
   "Equiparamos los decibelios. Una experiencia digital, con software propio, sumaba cada crujido en una sola carrera: todos nuestros usuarios contra todas las parrillas de la F1.": "We matched the decibels. A digital experience, built on its own software, added up every crunch into one race: all our users against every F1 grid.",
   "Dirección de arte y UI del iFrame, motion de la experiencia y diseño del merch.": "Art direction and UI for the iFrame, motion for the experience and merch design.",
   "En esta carrera no gana quien más corre, sino quien más suena.": "In this race the winner isn’t the fastest, it’s the loudest.",
   "VERANO 2026": "SUMMER 2026",
-  "La hora de cierre siempre estuvo en el logo.": "Closing time was always in the logo.",
-  "McDonald’s abre hasta las 3 de la madrugada. Lo contamos girando la M noventa grados.": "McDonald’s is open until 3 a.m. We said it by turning the M ninety degrees.",
-  "McDonald’s ampliaba su horario hasta las tres de la madrugada. Había que contarlo sin que pareciera un cartel de horarios, y que se leyera de noche y desde el coche.": "McDonald’s was staying open until three in the morning. We had to say it without it looking like a timetable, and make it readable at night, from a car.",
-  "La respuesta llevaba toda la vida a la vista: la M. Girada noventa grados, es un 3. No añadimos nada, solo cambiamos el punto de vista.": "The answer had been in plain sight all along: the M. Turned ninety degrees, it’s a 3. We added nothing, we only changed the point of view.",
+  "Todo depende del ángulo.": "It all depends on the angle.",
+  "A las tres de la madrugada todo se ve distinto.": "At three in the morning, everything looks different.",
+  "McDonald’s alargaba su horario hasta las tres de la madrugada. Había que contarlo sin que pareciera un cartel de horarios, y que se leyera de noche y desde el coche.": "McDonald’s was staying open until three in the morning. We had to say it without it looking like an opening-hours sign, and it had to read at night and from the car.",
+  "La respuesta llevaba décadas iluminada en la carretera: la M. Girada noventa grados, es un 3. No añadimos nada, solo cambiamos el punto de vista.": "The answer had been lit up by the road for decades: the M. Turned ninety degrees, it’s a 3. We added nothing, we just changed the point of view.",
   "Un spot y una serie de prints en horizontal, pensados para leerse de noche y desde el coche.": "A spot and a series of landscape prints, made to be read at night and from a car.",
-  "La M ya lo decía: a las tres, abierto.": "The M said it all along: at three, we’re open.",
-  "Tu bolsa es la máscara.": "Your bag is the mask.",
+  "Un cuarto de vuelta, para poder pedirse un cuarto de libra.": "A quarter turn, so you can order a Quarter Pounder.",
+  "Abre la bolsa. Cambia de cara.": "Open the bag. Change your face.",
   "Héroe o villano: con Avengers: Doomsday, cada bolsa de Cheetos te convertía en el que tú eligieras.": "Hero or villain: with Avengers: Doomsday, every bag of Cheetos turned you into the one you chose.",
   "Todo el mundo ha querido siempre pertenecer a uno de los dos bandos. Y al de los villanos, más de los que pensamos.": "Everyone has always wanted to belong to one of the two sides. And more of us than you’d think would pick the villains.",
   "Con la nueva colaboración retamos a los fans a transformarse, con su bolsa, en el héroe o el villano que quisieran. De verdad: con un software creado solo para eso.": "With the new collab, we challenged fans to transform, bag in hand, into the hero or villain they wanted. For real: with software built just for that.",
@@ -422,12 +422,12 @@ addDict({
   "Un gesto de complicidad hecho con lo más reconocible de la marca: una patata bajo la nariz. Una cara, una patata y el logo, sin titular, en una serie de tres prints para restaurantes, exterior y redes.": "A wink made with the most recognisable thing the brand has: a fry under the nose. A face, a fry and the logo, no headline, in a series of three prints for restaurants, outdoor and social.",
   "Dirección de arte: Diego González. Copy: Mariola Clavero.": "Art direction: Diego González. Copy: Mariola Clavero.",
   "Hasta que crezca el bigote de verdad, hay patata.": "Until the real moustache grows in, there’s the fry.",
-  "Lo paseamos por Serrano y las calles más ricas de Madrid.": "We drove it down Serrano and Madrid’s richest streets.",
-  "Para hablar de dinero a los que más saben de dinero.": "To talk money with the people who know most about it.",
+  "Lo paseamos en camión por Serrano: el objeto más pequeño en la calle más grande del lujo.": "We drove it by truck down Serrano: the smallest object on the biggest luxury street.",
+  "Ningún escaparate tenía nada tan mono.": "No shop window had anything so cute.",
   "LA CAMPAÑA DE MONOPOLY": "THE MONOPOLY CAMPAIGN",
-  "El Monidero nace de la campaña de Monopoly de este año: cada etiqueta, dinero dentro del juego.": "The Monidero was born from this year’s Monopoly campaign: every sticker, money inside the game.",
-  "Aquí, el spot: el origen de todo y la razón de que hiciera falta un monedero.": "Here’s the spot: where it all began, and why a wallet was needed.",
+  "El Monidero cabía en una mano y la campaña, en este spot.": "The Monidero fit in one hand, and the campaign fit in this spot.",
   "CAMIÓN MONIDERO": "MONIDERO TRUCK",
+  'CASE INTERNO - DEMO': 'INTERNAL CASE - DEMO',
   "Pruébalo con tu propio crujido": "Try it with your own crunch",
   "Elige tu bolsa y escanéate": "Pick your pack and scan yourself", // con las palabras del propio iFrame («Pick your pack», «Scan»)
 });

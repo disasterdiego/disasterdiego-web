@@ -97,7 +97,7 @@ export function mountAbout(root) {
         <div class="ap__heroin">
           <div class="ap__htxt">
             <h1 class="ap__bio" id="ap-bio" aria-label="${esc(lead)}">${words}</h1>
-            ${rest ? `<p class="ap__rest">${esc(rest)}</p>` : ''}
+            ${rest ? rest.split(/\n\s*\n/).map(t => `<p class="ap__rest">${esc(t.trim())}</p>`).join('') : ''}
             <div class="ap__row">
               <p class="ap__now"><span>${tr('Ahora', 'Now')}</span><b>${esc(L(ABOUT.now, 'what'))}</b><em>${esc(L(ABOUT.now, 'where'))}</em></p>
               <p class="ap__more">${tr('Baja para enfocar', 'Scroll to focus')} ↓</p>

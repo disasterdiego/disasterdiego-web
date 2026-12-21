@@ -284,6 +284,7 @@ body[data-route='home'] { --glass: rgb(243 242 238 / .11); --drop-bg: rgb(255 25
    El retrato con la lente ocupa todo el alto de la pantalla y la sección cabe sin hacer scroll */
 .ap__htxt { display: flex; flex-direction: column; gap: clamp(14px, 2.4vh, 26px); min-width: 0; }
 .ap__hero .ap__bio { font-size: calc(clamp(28px, 3.2vw, 58px) * var(--ds) * 1.3); line-height: 1.04; text-wrap: balance; }
+.ap__rest + .ap__rest { margin-top: .9em; }
 .ap__rest { margin: 0; max-width: 60ch; font-size: 12.5px; line-height: 1.6; text-wrap: pretty; }
 .ap__hero .ap__row { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
 @media (min-width: 820px) {

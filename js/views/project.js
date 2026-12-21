@@ -28,7 +28,7 @@ function mediaHTML(m, ratio) {
   // m--live: interactivos (iFrames, premios). Van sin efecto de esquinas: estirar cada fotograma
   // un bloque que pinta su propio 3D o su propio HTML costaba fluidez al hacer scroll
   const live = /^(IFRAME|EMBED|PREMIOS):/.test(url);
-  const cls = `m${m.width ? ' m--narrow' : ''}${m.bare ? ' m--bare' : ''}${live ? ' m--live' : ''}${url.startsWith('IFRAME:') ? ' m--3d' : ''}`;
+  const cls = `m${m.gate ? ' m--gate' : ''}${m.width ? ' m--narrow' : ''}${m.bare ? ' m--bare' : ''}${live ? ' m--live' : ''}${url.startsWith('IFRAME:') ? ' m--3d' : ''}`;
   const badge = m.label ? `<span class="m__badge">${esc(T(m.label))}</span>` : '';
   let inner;
   if (url.startsWith('PREMIOS:')) {
@@ -55,6 +55,12 @@ function mediaHTML(m, ratio) {
     const src = isCloudGif(url) ? url.replace('/upload/f_auto,q_auto/', '/upload/').replace(/\.gif$/i, '.mp4') : url;
     // Cloudinary y los vídeos propios del sitio (assets/) pasan por WebGL: esquinas que se estiran al hacer scroll
     const cors = url.includes('res.cloudinary.com') || !/^https?:/.test(url) ? ' crossorigin="anonymous"' : '';
+    // gate (21/12/2026): el vídeo no arranca solo. Un aviso con play en el centro; al darle suena
+    // y el aviso se recoge en una pestaña pequeña arriba (el notch), que sirve para pausar y seguir
+    if (m.gate) {
+      const g = T(m.gate === true ? 'Play' : m.gate);
+      inner = `<video data-src="${src}"${cors} data-gate loop playsinline preload="none"></video><button class="m__gate" type="button" data-cursor-ui aria-label="${tr('Reproducir', 'Play')}: ${esc(g)}"><i class="m__gi" aria-hidden="true"></i><span${m.gate === true ? ` data-lp="${esc(g)}" data-lz="${esc(tr('Pausa', 'Pause'))}"` : ''}>${esc(g)}</span></button>`;
+    } else
     inner = `<video data-src="${src}"${cors} muted loop playsinline preload="none"></video>${m.sound ? `<button class="m__sound" type="button" data-cursor-ui>${SOUND_OFF}<span>${tr('Sonido no', 'Sound off')}</span></button>` : ''}`;
   } else {
     inner = `<img src="${m.bare ? url : opt(url, m.width ? 900 : 1800)}" alt="${esc(T(m.label || ''))}" loading="lazy" decoding="async" data-onerr="m-broken">`;
@@ -67,7 +73,7 @@ function blockHTML(b) {
     case 'media': return mediaHTML(b);
     case 'grid': return `<div class="g" style="--cols:${b.cols}">${b.items.map(i => mediaHTML(i, b.ratio)).join('')}</div>`;
     case 'heading': return `<h2 class="p__h display" data-reveal><span class="p__hw">${esc(T(b.text))}</span></h2>`;
-    case 'text': return `<div class="p__cols" data-reveal><p>${esc(T(b.a))}</p><p>${esc(T(b.b))}</p></div>`;
+    case 'text': return `<div class="p__cols" data-reveal><p>${esc(T(b.a))}</p>${b.b ? `<p>${esc(T(b.b))}</p>` : ''}</div>`;
     case 'print': return `<div class="print print--${b.side}">${mediaHTML(b.media)}<div class="print__t" data-reveal><h3 class="display">${esc(T(b.title))}</h3><p>${esc(T(b.body))}</p></div></div>`;
     default: return '';
   }
@@ -296,8 +302,9 @@ export function mountProject(root, route) {
       el.classList.add('is-in');
       const v = el.querySelector('video');
       if (v) {
-        if (v.dataset.src) { v.src = v.dataset.src; delete v.dataset.src; }
-        if (el.querySelector(':scope > .m__sound')) startAudible(el); else v.play().catch(() => {});
+        if (v.dataset.src) { if (el.classList.contains('m--gate')) v.preload = 'auto'; v.src = v.dataset.src; delete v.dataset.src; }
+        if (el.classList.contains('m--gate')) { /* espera a que le den al play */ }
+        else if (el.querySelector(':scope > .m__sound')) startAudible(el); else v.play().catch(() => {});
       }
       const f = el.querySelector('iframe[data-srcdoc]');
       if (f) { f.srcdoc = EMBEDS[f.dataset.srcdoc]; delete f.dataset.srcdoc; }
@@ -306,12 +313,32 @@ export function mountProject(root, route) {
     } else {
       const v = el.querySelector('video');
       if (v && !v.paused) v.pause();
+      if (el.classList.contains('is-on')) { el.classList.remove('is-on'); el.classList.add('is-paused'); const lb = el.querySelector('.m__gate span[data-lp]'); if (lb) lb.textContent = lb.dataset.lp; }
       if (el === loud) loud = null;
     }
   }), { root, threshold: .08, rootMargin: '0px 0px -4% 0px' });
   root.querySelectorAll('[data-reveal]').forEach(el => io.observe(el));
 
   const onClick = e => {
+    // Vídeo con aviso de play: el aviso, la pestaña o el propio vídeo lo ponen y lo paran
+    const gbox = e.target.closest('.m--gate');
+    if (gbox && !e.target.closest('a, iframe')) {
+      const v = gbox.querySelector(':scope > video');
+      if (v.dataset.src) { v.src = v.dataset.src; delete v.dataset.src; }
+      if (v.paused) {
+        hush(gbox); loud = gbox;
+        v.muted = false;
+        v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+        gbox.classList.add('is-on', 'is-started'); gbox.classList.remove('is-paused');
+      } else {
+        v.pause();
+        gbox.classList.remove('is-on'); gbox.classList.add('is-paused');
+      }
+      gbox.querySelector('.m__gate')?.setAttribute('aria-label', v.paused ? tr('Reproducir', 'Play') : tr('Pausar', 'Pause'));
+      const lb = gbox.querySelector('.m__gate span[data-lp]');
+      if (lb) lb.textContent = v.paused ? lb.dataset.lp : lb.dataset.lz;
+      return;
+    }
     // Clic en la banda de sonido o en cualquier parte del vídeo: pone o quita el sonido
     const box = e.target.closest('.m');
     if (box && box.querySelector(':scope > .m__sound') && !e.target.closest('a, iframe, [data-play]')) {
