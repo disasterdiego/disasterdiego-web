@@ -434,23 +434,28 @@ addDict({
 
 advertising.forEach(p => { p.world = 'advertising'; });
 
-// 21/12/2026 · Fragmentos de los cases para el cilindro de Content (dos por case, sobre todo de
-// las partes finales). Solo salen en el cilindro y llevan al inicio de su case
-export const CASE_CLIPS = [
-  { src: `${MOV}/14b_loop_spot.mp4`, ratio: '16/9', link: 'monidero', poster: 'assets/media/content/cases/14b_loop_spot.jpg' },
-  { src: `${DFV}/05_logo_3d.mp4`, ratio: '16/9', link: 'doritos-f1' },
-  { src: `${AVV}/09b_kit_marcos.mp4`, ratio: '16/9', link: 'cheetos-avengers' },
-  { src: `${M3V}/03_transicion.mp4`, ratio: '16/9', link: 'mcd-3am' },
-  { src: `${JMV}/08_tienda.mp4`, ratio: '16/9', link: 'jmm' },
-  { src: `${CCV}/10_logo_tour.mp4`, ratio: '16/9', link: 'cdec-tour', poster: 'assets/media/content/cases/10_logo_tour.jpg' },
-  { src: `${DPV}/07_cierre.mp4`, ratio: '12/5', link: 'dia-del-padre', poster: 'assets/media/content/cases/07_cierre.jpg' },
-  { src: `${MOV}/09_camion_construccion.mp4`, ratio: '16/9', link: 'monidero', poster: 'assets/media/content/cases/09_camion_construccion.jpg' },
-  { src: `${DFV}/06b_coche_de_caras.mp4`, ratio: '16/9', link: 'doritos-f1' },
-  { src: `${AVV}/08a_iframe_desmontado_villano_verde.mp4`, ratio: '4/5', link: 'cheetos-avengers' },
-  { src: `${M3V}/06_manecilla.mp4`, ratio: '1/1', link: 'mcd-3am' },
-  { src: `${JMV}/07_caja.mp4`, ratio: '16/9', link: 'jmm', poster: 'assets/media/content/cases/07_caja.jpg' },
-  { src: `${CCV}/03b_matchcut_diego.mp4`, ratio: '4/5', link: 'cdec-tour' },
-].map(c => { const pr = advertising.find(p => p.id === c.link); return { ...c, title: `Case · ${pr.title}` }; });
+// 21/12/2026 (2.ª) · Fragmentos para el cilindro de Content: trozos de los vídeos largos de Content,
+// de más adelante que su preview, para que quepan 4 filas sin repetir. Solo material de Content:
+// cada uno lleva el título de su vídeo y, al tocarlo, abre ese vídeo
+const FR = 'assets/media/content/frag';
+export const CONTENT_FRAGS = [
+  ['01_te_lo_dije_62', '16/9', '01_te_lo_dije'],
+  ['12_el_gran_asalto_case_57', '16/9', '12_el_gran_asalto_case'],
+  ['08_misterios_db_cooper_80', '9/16', '08_misterios_db_cooper'],
+  ['13_la_luz_del_sol_case_60', '16/9', '13_la_luz_del_sol_case'],
+  ['14_mahou_hackeamos_el_beef_case_50', '16/9', '14_mahou_hackeamos_el_beef_case'],
+  ['11_mazinn_crew_verano_60', '9/16', '11_mazinn_crew_verano'],
+  ['15_crecer_en_vida_case_45', '16/9', '15_crecer_en_vida_case'],
+  ['16_mediamarkt_case_60', '16/9', '16_mediamarkt_case'],
+  ['04_hecho_aposta_moneda_70', '9/16', '04_hecho_aposta_moneda'],
+  ['monidero_film_68', '16/9', 'monidero_film'],
+  ['14_mahou_hackeamos_el_beef_case_78', '16/9', '14_mahou_hackeamos_el_beef_case'],
+  ['09_misterios_mary_celeste_62', '9/16', '09_misterios_mary_celeste'],
+  ['15_crecer_en_vida_case_75', '16/9', '15_crecer_en_vida_case'],
+].map(([f, ratio, of]) => {
+  const src = CONTENT.find(c => c.src.endsWith(`/${of}.mp4`));
+  return { ...src, src: `${FR}/${f}.mp4`, ratio, of: src };
+});
 
 export const PROJECTS = { advertising };
 export const findProject = id => advertising.find(p => p.id === id);
