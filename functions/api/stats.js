@@ -91,7 +91,7 @@ export async function onRequestGet({ request, env }) {
   for (const r of recent) { r.path = r.path.join(' → '); r.outs = [...r.outs].join(', '); }
 
   // Mapa de calor: los clics de la página elegida o, si no hay, de la que más tiene
-  const heatRoutes = top([...hr.values()], 40), heatRoute = heatRoutes.some(r => r.k === route) ? route : heatRoutes[0]?.k || '';
+  const heatRoutes = top([...hr.values()], 40), heatRoute = route && heatRoutes.some(r => r.k === route) ? route : heatRoutes.find(r => r.k)?.k || '';
   let heat = [];
   if (heatRoute) { const h = await q(HEAT, from, to, heatRoute).all(); heat = h.results || []; rows += h.meta?.rows_read || 0; }
 
