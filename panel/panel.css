@@ -22,12 +22,6 @@ small { color: var(--mute); }
 .range button, .seg button { height: 26px; padding: 0 12px; border: 0; border-radius: 999px; background: none; color: var(--mute); text-transform: uppercase; font-size: 10px; letter-spacing: .04em; transition: background .25s, color .25s; }
 .range button.is-on, .seg button.is-on { background: var(--ink); color: var(--paper); }
 .sync { display: inline-flex; align-items: center; gap: 8px; }
-.auto { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--line); text-transform: uppercase; font-size: 10px; letter-spacing: .04em; color: var(--mute); }
-.auto i { width: 22px; height: 12px; border-radius: 999px; background: var(--bar); position: relative; transition: background .3s; }
-.auto i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--paper); box-shadow: 0 1px 2px rgb(0 0 0 / .25); transition: transform .4s var(--expo); }
-.auto.is-on { color: var(--ink); }
-.auto.is-on i { background: var(--ink); }
-.auto.is-on i::after { transform: translateX(10px); }
 .refresh { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--ink); color: var(--paper); }
 .refresh svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .refresh.is-busy svg { animation: spin .8s linear infinite; }

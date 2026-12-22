@@ -1,4 +1,4 @@
-// PANEL · pide /api/stats con la clave guardada en este navegador y lo pinta. En vivo: cada 10 s.
+// PANEL · pide /api/stats con la clave guardada en este navegador y lo pinta. Solo al darle a refrescar.
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KEY = 'dd-panel-key';
@@ -21,7 +21,7 @@ const when = ts => {
 };
 const pageName = (r, titles) => titles[r] || (r === 'home' ? 'Home' : r);
 
-let range = '7', auto = true, timer = 0, last = 0, busy = false, heatRoute = '', heatDev = 'd', titles = {};
+let range = '7', timer = 0, busy = false, failed = false, heatRoute = '', heatDev = 'd', titles = {};
 
 function bars(el, rows, label, opts = {}) {
   if (!rows.length) { el.innerHTML = '<li class="empty">Aún nada</li>'; return; }
@@ -111,9 +111,7 @@ function visits(rows) {
 }
 
 function online(rows) {
-  $('#live').classList.toggle('is-on', rows.length > 0);
-  $('#live-n').textContent = rows.length ? `${rows.length} ${rows.length === 1 ? 'persona' : 'personas'} ahora` : 'Nadie ahora';
-  $('#now').innerHTML = rows.length ? rows.map(o => `<li><span>${flag(o.country)} ${esc(o.city || country(o.country))} <em>· ${esc(o.dev)}</em></span><em>${esc(pageName(o.r || 'home', titles))}</em></li>`).join('') : '<li class="empty" style="grid-template-columns:1fr">Nadie dentro ahora mismo</li>';
+  $('#now').innerHTML = rows.length ? rows.map(o => `<li><span>${flag(o.country)} ${esc(o.city || country(o.country))} <em>· ${esc(o.dev)}</em></span><em>${esc(pageName(o.r || 'home', titles))}</em></li>`).join('') : '<li class="empty" style="grid-template-columns:1fr">No había nadie</li>';
 }
 
 // Mapa de calor: la página de fondo (la propia web, sin contar la visita) y los clics encima
@@ -180,28 +178,52 @@ const span = () => {
   return { from: now - +range * 864e5, to: now };
 };
 
-async function load() {
-  if (busy) return;
+// Lo último que se pidió de cada periodo se guarda en este navegador: abrir el panel, cambiar el tamaño
+// de la ventana o volver a un periodo ya visto no gasta lecturas. Solo se pide al refrescar (o la
+// primera vez que se mira un periodo).
+const SAVE = 'dd-panel-data-';
+let data = null;
+const saved = () => { try { return JSON.parse(localStorage.getItem(SAVE + range)); } catch { return null; } };
+const keep = () => { try { localStorage.setItem(SAVE + range, JSON.stringify(data)); } catch {} };
+function show(d) { data = d; heatRoute = d.heatRoute || ''; $('#gate').hidden = true; $('#app').hidden = false; render(d); tick(); }
+function open() {
+  if (!localStorage.getItem(KEY)) return gate();
+  const d = saved();
+  if (d) show(d); else load();
+}
+
+async function ask(query) {
   const key = localStorage.getItem(KEY);
-  if (!key) return gate();
+  if (!key) { gate(); return null; }
   busy = true; $('#refresh').classList.add('is-busy');
   try {
-    const { from, to } = span();
-    const res = await fetch(`/api/stats?from=${from}&to=${to}&route=${encodeURIComponent(heatRoute)}`, { headers: { 'x-key': key }, cache: 'no-store' });
-    if (res.status === 401) { localStorage.removeItem(KEY); return gate('Esa clave no es. Prueba otra vez.'); }
+    const res = await fetch(`/api/stats?${query}`, { headers: { 'x-key': key }, cache: 'no-store' });
+    if (res.status === 401) { localStorage.removeItem(KEY); gate('Esa clave no es. Prueba otra vez.'); return null; }
     const d = await res.json();
-    if (d.setup) return gate('Clave correcta, pero falta conectar la base de datos en Cloudflare.', true);
-    $('#gate').hidden = true; $('#app').hidden = false;
-    // El mapa de calor necesita saber qué página pedir: si aún no la sabía, se pide otra vez
-    const hadRoute = heatRoute;
-    render(d);
-    last = Date.now();
-    if (!hadRoute && heatRoute) { busy = false; return load(); }
+    if (d.setup) { gate('Clave correcta, pero falta conectar la base de datos en Cloudflare.', true); return null; }
+    if (!res.ok) throw 0;
+    return d;
   } catch (e) {
-    $('#ago').textContent = 'Sin conexión';
+    $('#ago').textContent = 'No han llegado los datos'; failed = true;
+    if (!data) gate('No han llegado los datos. Prueba otra vez en un rato.');
+    return null;
   } finally {
     busy = false; $('#refresh').classList.remove('is-busy');
   }
+}
+async function load() {
+  if (busy) return;
+  failed = false;
+  const { from, to } = span(), d = await ask(`from=${from}&to=${to}&route=${encodeURIComponent(heatRoute)}`);
+  if (d) { show(d); keep(); }
+}
+// Otra página en el mapa de calor: solo sus clics
+async function loadHeat() {
+  if (busy || !data) return;
+  failed = false;
+  const d = await ask(`only=heat&from=${data.from}&to=${data.to}&route=${encodeURIComponent(heatRoute)}`);
+  if (d) { data.heat = d.heat; data.heatRoute = heatRoute; keep(); heatDraw(d.heat); }
+  else { heatRoute = data.heatRoute; $('#heat-route').value = heatRoute; }
 }
 
 function gate(msg, keep) {
@@ -218,26 +240,33 @@ $('#login').addEventListener('submit', e => {
   load();
 });
 $('#range').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
+  const b = e.target.closest('button'); if (!b || busy) return;
   range = b.dataset.r;
   $('#range').querySelectorAll('button').forEach(x => x.classList.toggle('is-on', x === b));
-  load();
+  open();
 });
 $('#refresh').addEventListener('click', load);
-$('#auto').addEventListener('click', () => {
-  auto = !auto;
-  $('#auto').classList.toggle('is-on', auto); $('#auto').setAttribute('aria-pressed', auto);
+$('#heat-route').addEventListener('change', e => {
+  if (busy) { e.target.value = heatRoute; return; }
+  heatRoute = e.target.value; loadHeat();
 });
-$('#heat-route').addEventListener('change', e => { heatRoute = e.target.value; load(); });
 $('#heat-dev').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   heatDev = b.dataset.d;
   $('#heat-dev').querySelectorAll('button').forEach(x => x.classList.toggle('is-on', x === b));
-  load();
+  if (data) heatDraw(data.heat);
 });
-setInterval(() => {
-  if (last) { const s = Math.round((Date.now() - last) / 1000); $('#ago').textContent = s < 5 ? 'al día' : `hace ${s} s`; }
-  if (auto && document.visibilityState === 'visible' && Date.now() - last > 10000) load();
-}, 1000);
-addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(load, 300); });
-load();
+// De cuándo son los datos (no pide nada). Quién está dentro solo vale recién pedido: luego se dice la hora
+function tick() {
+  if (!data) return;
+  const s = Math.round((Date.now() - data.now) / 1000), n = data.online.length;
+  if (!failed) $('#ago').textContent = s < 60 ? 'al día' : when(data.now);
+  const at = new Intl.DateTimeFormat('es-ES', { timeZone: TZ, hour: '2-digit', minute: '2-digit', ...(s > 43200 && { day: 'numeric', month: 'short' }) }).format(data.now);
+  $('#live').classList.toggle('is-on', n > 0 && s < 60);
+  $('#live-n').textContent = s < 60 ? (n ? `${n} dentro ahora` : 'Nadie ahora') : `${n} dentro · ${at}`;
+  $('#now-at').textContent = `a las ${at}`.replace(/^a las (\d+ )/, 'el $1');
+}
+setInterval(tick, 5000);
+let wide = innerWidth;
+addEventListener('resize', () => { if (innerWidth === wide) return; wide = innerWidth; clearTimeout(timer); timer = setTimeout(() => data && render(data), 300); });
+open();

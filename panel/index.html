@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="panel.css?v=1">
+  <link rel="stylesheet" href="panel.css?v=2">
 </head>
 <body>
   <!-- PANEL (21/12/2026): las analíticas propias de la web (js/stats.js → /api/e → D1 → /api/stats) -->
@@ -25,8 +25,7 @@
       <button type="button" data-r="365">Todo</button>
     </nav>
     <div class="sync">
-      <button type="button" class="auto is-on" id="auto" aria-pressed="true" title="Actualizar sola cada 10 s"><i></i>En vivo</button>
-      <button type="button" class="refresh" id="refresh" title="Actualizar ahora"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg></button>
+      <button type="button" class="refresh" id="refresh" title="Pedir los datos de ahora" aria-label="Refrescar los datos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg></button>
       <small id="ago"></small>
     </div>
   </header>
@@ -36,7 +35,7 @@
 
     <section class="grid g2">
       <article class="card wide"><h2>Visitas <small>por día · hora de Madrid</small></h2><div class="chart" id="days"></div></article>
-      <article class="card"><h2>Ahora mismo</h2><ul class="now" id="now"></ul></article>
+      <article class="card"><h2>Dentro <small id="now-at"></small></h2><ul class="now" id="now"></ul></article>
     </section>
 
     <section class="grid g3">
@@ -90,6 +89,6 @@
     </form>
   </section>
 
-  <script type="module" src="panel.js?v=1"></script>
+  <script type="module" src="panel.js?v=2"></script>
 </body>
 </html>
